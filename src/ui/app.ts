@@ -11,7 +11,7 @@ import { nextGoal, type Goal } from './goals';
 import { getColony } from '../data/world';
 import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, rng, save, store, tick } from './store';
 import { ui, type CityTab, type MapSite, type Route, type TradeTab } from './uiState';
-import { actionPicker, coachCard, header, sidebar } from './views/common';
+import { coachCard, header, sidebar } from './views/common';
 import { returnScreen } from './views/returnScreen';
 import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
@@ -43,6 +43,9 @@ const ROUTES: Record<Route, () => string> = {
   settings: () => settingsScreen(),
   queue: () => queueScreen(store.state, Date.now()),
 };
+
+/** Skill pages lead with their actions; the next-goal card goes below them. */
+const SKILL_PAGES = new Set<Route>(['mining', 'refining', 'crafting', 'stall']);
 
 let root: HTMLElement;
 let interacting = false;
@@ -79,8 +82,7 @@ export function render(): void {
   root.innerHTML = `${header(s)}
     <div class="body">
       ${sidebar(s)}
-      ${actionPicker(s)}
-      <main class="main full">${noticeBar()}${devPanel()}<div class="screen">${coach()}${main}</div></main>
+      <main class="main full">${noticeBar()}${devPanel()}<div class="screen">${SKILL_PAGES.has(ui.route) ? `${main}${coach()}` : `${coach()}${main}`}</div></main>
     </div>
     <div class="toast${ui.toast ? ' show' : ''}" role="status">${esc(ui.toast)}</div>`;
   syncHeaderHeight();
@@ -267,25 +269,10 @@ function onClick(e: MouseEvent): void {
   const d = el.dataset;
   const item = d.item ?? '';
   switch (d.act) {
-    case 'picker':
-      ui.picker = ui.picker === d.skill ? null : (d.skill as typeof ui.picker);
-      break;
-    case 'picker-close':
-      ui.picker = null;
-      break;
-    case 'picker-map':
-      ui.picker = null;
-      ui.route = 'map';
-      break;
-    case 'picker-page':
-      ui.picker = null;
-      ui.route = d.to as Route;
-      break;
     case 'panel':
       ui.panel = ui.panel === d.panel ? null : 'log';
       break;
     case 'route':
-      ui.picker = null;
       ui.route = d.to as Route;
       window.scrollTo(0, 0);
       break;
@@ -321,10 +308,6 @@ function onClick(e: MouseEvent): void {
       break;
     case 'start':
       startAction(s, { kind: d.kind as ActionKind, target: d.target! });
-      if (ui.picker) {
-        ui.picker = null;
-        toast(`Started: ${d.kind === 'sell' ? 'your stall' : getItemName(d.target!)}`);
-      }
       break;
     case 'enqueue': {
       const problem = enqueue(s, stepInput(d.kind as ActionKind, d.target!));
