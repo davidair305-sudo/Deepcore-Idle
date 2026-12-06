@@ -219,6 +219,7 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
 | D19 | Arriving at the abandoned colony shows a **Phase 2 screen**; the save is kept | **Decided** |
 | D20 | A crash gets its own **"Ooopsie, we crashed. Damage report"** screen: part damage, fuel lost and a repair bill | **Decided** |
 | D21 | Pacing (P5, option 3): Basic parts are cheap scrap-metal builds straight from bars (first launch ~day 10); a self-built 50% ship stays a ~4-week chase, and the awarded ship is the ~2-week path to 50% | **Decided** |
+| D22 | Screen structure: **header** (brand, location, fee/rank, map, settings, credits) with an **action bar** under it (what's running with live progress, what's next, Queue and Log drop-downs, Stop); **menu** is navigation only (Skills, Colony); each **screen** holds all the actions for its skill at the colony you're in, full width. Colony standing lives in City Center and on the map | **Decided** |
 | P2 | Quality formulas, tiers and arrival chance = ship quality % (section 3) | Proposed |
 | D11 | The awarded ship has quality ~50 (about 50% arrival odds); a well-crafted ship beats it | **Decided** |
 | D14 | Stall: list several wares, sold one unit at a time **in list order**. Each ware's price slider starts at market price (100%), range 25–300%. Speed = e^((n − p)/n), max 3×, where n is the normal-speed price: 100% at Trading 1, rising 0.25% per level to ~124.5% at 99. Running the stall is an **action** (queueable) | **Decided** |

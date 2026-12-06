@@ -33,61 +33,50 @@ export function header(s: GameState): string {
   const c = getColony(s.colony);
   const r = rankForRep(s.rep[s.colony]);
   return `<header class="hud">
-    <div class="brand"><span class="logo" aria-hidden="true"></span>DEEPCORE</div>
-    <div class="where"><small>You are here</small><b>${esc(c.shortName === 'Authority' ? 'Deepcore Colony' : c.name)} <i>›</i> ${ROUTE_NAMES[ui.route]}</b></div>
-    <div class="badge">Fee ${pct(colonyFee(s.colony, s.rep[s.colony]))} · Rank ${r}</div>
-    ${ui.route === 'map' ? '<button class="btn ghost" data-act="back-to-work">Close map</button>' : '<button class="btn amber" data-act="route" data-to="map">Map</button>'}
-    <button class="btn ghost gear" data-act="route" data-to="settings" aria-label="Settings">☰</button>
-    <div class="credits"><small>Credits</small><b class="num" data-live="credits">${fmt(s.credits)} CR</b></div>
+    <div class="hud-top">
+      <div class="brand"><span class="logo" aria-hidden="true"></span>DEEPCORE</div>
+      <div class="where"><small>You are here</small><b>${esc(c.shortName === 'Authority' ? 'Deepcore Colony' : c.name)} <i>›</i> ${ROUTE_NAMES[ui.route]}</b></div>
+      <div class="badge">Fee ${pct(colonyFee(s.colony, s.rep[s.colony]))} · Rank ${r}</div>
+      ${ui.route === 'map' ? '<button class="btn ghost" data-act="back-to-work">Close map</button>' : '<button class="btn amber" data-act="route" data-to="map">Map</button>'}
+      <button class="btn ghost gear" data-act="route" data-to="settings" aria-label="Settings">☰</button>
+      <div class="credits"><small>Credits</small><b class="num" data-live="credits">${fmt(s.credits)} CR</b></div>
+    </div>
+    ${actionBar(s)}
   </header>`;
 }
 
-/** "Working on" status: the running action with a live progress bar (sidebar top; a strip under the header on phones). */
-export function nowStatus(s: GameState, cls: string): string {
+/** The action bar (header, under DEEPCORE): what's running, what's queued, and the queue and log drop-downs. */
+export function actionBar(s: GameState): string {
   const cur = s.queue[0];
-  if (!cur)
-    return `<div class="${cls} idle"><small class="kicker">Working on</small><b>Nothing: you're idle</b><span class="dim">Open a skill below and pick an action.</span></div>`;
-  const left = cur.durationMs != null ? ` · <span data-live="timeleft">${duration(cur.durationMs - cur.elapsedMs)}</span> left` : '';
-  const more = s.queue.length > 1 ? ` · ${s.queue.length - 1} queued` : '';
-  return `<div class="${cls}"><small class="kicker">Working on</small>
-    <b>${esc(stepLabel(cur))}</b>
-    <span class="seg" data-live="progress"><i style="width:${Math.min(100, (s.progressMs / actionTimeMs(s, cur)) * 100).toFixed(1)}%"></i></span>
-    <span class="dim">${SKILLS.find((k) => k.id === skillOf(cur.kind))!.name} ${level(s, skillOf(cur.kind))} · made ${fmt(cur.done)}${left}${more}</span>
-    <button class="btn ghost sm" data-act="stopall">Stop</button></div>`;
-}
-
-/** The actions a skill offers at the colony you're in, as a quick list under the skill. */
-function skillActions(s: GameState, skill: SkillId): string {
-  const c = getColony(s.colony);
-  const row = (kind: ActionKind, target: string, label: string) => {
-    const step = { kind, target, colony: s.colony, durationMs: null, pick: 'lowest' as const, elapsedMs: 0, done: 0 };
-    const block = blockReason(s, step);
-    const running = s.queue[0]?.kind === kind && s.queue[0].target === target && s.queue[0].colony === s.colony;
-    const locked = block && !block.startsWith('Out of materials') && block !== 'Your stall is sold out';
-    return `<button class="sub-act${running ? ' run' : ''}" data-act="${running ? 'stopall' : 'start'}" data-kind="${kind}" data-target="${target}" ${locked ? 'disabled' : ''} title="${esc(block ?? '')}">
-      ${kind === 'sell' ? '' : icon(target)}<span>${esc(label)}</span><em>${running ? 'Stop' : locked ? esc(block!.replace('Needs ', '')) : block ? 'No materials' : ''}</em></button>`;
-  };
-  let rows = '';
-  if (skill === 'mining') rows = c.ores.map((id) => row('mine', id, getItem(id).name)).join('');
-  else if (skill === 'refining') rows = c.bars.map((id) => row('refine', id, getItem(id).name.replace(' bar', ''))).join('');
-  else if (skill === 'crafting') rows = CRAFTABLES.map((it) => row('craft', it.id, it.name)).join('');
-  else rows = row('sell', 'stall', s.stall.length ? `Open stall (${s.stall.length} wares)` : 'Open stall');
-  return `<div class="side-sub"><small class="dim">${esc(c.shortName === 'Authority' ? 'Deepcore Colony' : c.shortName)}</small>${rows}
-    <button class="sub-more" data-act="route" data-to="${SKILL_ROUTE[skill]}">Open ${SKILL_ROUTE[skill] === 'stall' ? 'Trade ring' : ROUTE_NAMES[SKILL_ROUTE[skill]]} →</button></div>`;
+  const now = cur
+    ? `<div class="ab-now"><small class="kicker">Working on</small><b>${esc(stepLabel(cur))}</b>
+        <span class="seg" data-live="progress"><i style="width:${Math.min(100, (s.progressMs / actionTimeMs(s, cur)) * 100).toFixed(1)}%"></i></span>
+        <span class="dim">${SKILLS.find((k) => k.id === skillOf(cur.kind))!.name} ${level(s, skillOf(cur.kind))} · momentum +${Math.round((momentum(s) - 1) * 100)}% · made ${fmt(cur.done)}${
+          cur.durationMs != null ? ` · <span data-live="timeleft">${duration(cur.durationMs - cur.elapsedMs)}</span> left` : ' · until stopped'
+        }</span></div>`
+    : `<div class="ab-now idle"><small class="kicker">Working on</small><b>Nothing: you're idle</b><span class="dim">Pick an action on a skill screen.</span></div>`;
+  const next = s.queue.slice(1);
+  const nextTxt = next.length
+    ? `<small class="kicker">Next</small>${next.map((st) => `<span class="chip">${esc(stepLabel(st))}${st.durationMs != null ? ` · ${duration(st.durationMs)}` : ''}</span>`).join('')}`
+    : `<small class="kicker">Next</small><span class="dim">${s.queueSlots > 1 ? 'Nothing queued' : 'One slot: the Shift Scheduler adds a queue'}</span>`;
+  const btn = (id: 'queue' | 'log', label: string) =>
+    `<button class="btn ghost sm${ui.panel === id ? ' on' : ''}" data-act="panel" data-panel="${id}" aria-expanded="${ui.panel === id}">${label} ${ui.panel === id ? '▴' : '▾'}</button>`;
+  return `<div class="abar${cur ? '' : ' is-idle'}">
+      ${now}
+      <div class="ab-next">${nextTxt}</div>
+      <div class="ab-btns">${btn('queue', `Queue ${s.queue.length}/${s.queueSlots}`)}${btn('log', 'Log')}${cur ? '<button class="btn ghost sm" data-act="stopall">Stop</button>' : ''}</div>
+    </div>
+    ${ui.panel ? `<div class="ab-drop">${ui.panel === 'queue' ? queuePanel(s) : logPanel()}</div>` : ''}`;
 }
 
 export function sidebar(s: GameState): string {
-  const open = ui.openSkill;
   const skills = SKILLS.map(({ id, name }) => {
     const on = ui.route === SKILL_ROUTE[id];
     const working = s.queue[0] && skillOf(s.queue[0].kind) === id;
-    return `<div class="skill-grp${open === id ? ' open' : ''}">
-      <button class="side-skill${on ? ' on' : ''}" data-act="skill-toggle" data-skill="${id}" aria-expanded="${open === id}">
-        <span>${name}${working ? ' <i class="live-dot" aria-label="working"></i>' : ''}</span><b class="num">${level(s, id)}/99</b>
-        <span class="thin"><i style="width:${(levelProgress(s.xp[id]) * 100).toFixed(1)}%"></i></span>
-      </button>
-      ${open === id ? skillActions(s, id) : ''}
-    </div>`;
+    return `<button class="side-skill${on ? ' on' : ''}" data-act="route" data-to="${SKILL_ROUTE[id]}">
+      <span>${name}${working ? ' <i class="live-dot" aria-label="working"></i>' : ''}</span><b class="num">${level(s, id)}/99</b>
+      <span class="thin"><i style="width:${(levelProgress(s.xp[id]) * 100).toFixed(1)}%"></i></span>
+    </button>`;
   }).join('');
   const links: [Route, string][] = [
     ['city', 'City Center'],
@@ -96,7 +85,6 @@ export function sidebar(s: GameState): string {
     ['hangar', 'Hangar'],
   ];
   return `<nav class="side" aria-label="Game sections">
-    ${nowStatus(s, 'now-card')}
     <div class="label">Skills</div>${skills}
     <div class="label">Colony</div>
     ${links.map(([r, n]) => `<button class="side-link${ui.route === r ? ' on' : ''}${r === 'stall' ? ' dup' : ''}" data-act="route" data-to="${r}">${n}</button>`).join('')}
@@ -128,19 +116,7 @@ function stepLabel(step: Pick<QueueStep, 'kind' | 'target' | 'colony'>): string 
 
 /** The running action plus the rest of the queue. */
 export function queuePanel(s: GameState): string {
-  const cur = s.queue[0];
-  const head = cur
-    ? `<div class="now">
-        <div class="now-t">${esc(stepLabel(cur))}</div>
-        <div class="seg" data-live="progress"><i style="width:${Math.min(100, (s.progressMs / actionTimeMs(s, cur)) * 100).toFixed(1)}%"></i></div>
-        <div class="chips">
-          <span>${SKILLS.find((k) => k.id === skillOf(cur.kind))!.name} <b>${level(s, skillOf(cur.kind))}</b></span>
-          <span>Momentum <b>+${Math.round((momentum(s) - 1) * 100)}%</b></span>
-          <span>${cur.durationMs != null ? `Time left <b data-live="timeleft">${duration(cur.durationMs - cur.elapsedMs)}</b>` : 'Runs until stopped'}</span>
-          <span>Made <b>${fmt(cur.done)}</b></span>
-        </div>
-      </div>`
-    : `<div class="now idle">Idle. Pick an action to start your shift.</div>`;
+  const head = s.queue.length ? '' : `<div class="now idle">Nothing queued. Start an action on a skill screen.</div>`;
   const rows = s.queue
     .map(
       (st, i) => `<li${i === 0 ? ' class="run"' : ''}><span>${i + 1}. ${esc(stepLabel(st))}${

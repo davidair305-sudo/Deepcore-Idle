@@ -10,7 +10,7 @@ import { duration, esc, fmt } from './format';
 import { nextGoal } from './goals';
 import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, rng, save, store, tick } from './store';
 import { ui, type CityTab, type MapSite, type Route, type TradeTab } from './uiState';
-import { coachCard, header, nowStatus, rightColumn, sidebar } from './views/common';
+import { coachCard, header, sidebar } from './views/common';
 import { returnScreen } from './views/returnScreen';
 import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
@@ -64,15 +64,21 @@ function devPanel(): string {
     <button class="btn ghost sm" data-act="dev-reset">Reset save</button></div>`;
 }
 
+function syncHeaderHeight(): void {
+  const h = root.querySelector('.hud')?.getBoundingClientRect().height;
+  if (h) document.documentElement.style.setProperty('--hud-h', `${Math.round(h)}px`);
+}
+
 export function render(): void {
   const s = store.state;
   const main = ROUTES[ui.route]();
   root.innerHTML = `${header(s)}
     <div class="body">
       ${sidebar(s)}
-      <main class="main${ui.route === 'map' ? ' full' : ''}">${nowStatus(s, 'now-strip')}${noticeBar()}${devPanel()}<div class="screen">${coach()}${main}</div>${ui.route === 'map' ? '' : rightColumn(s)}</main>
+      <main class="main full">${noticeBar()}${devPanel()}<div class="screen">${coach()}${main}</div></main>
     </div>
     <div class="toast${ui.toast ? ' show' : ''}" role="status">${esc(ui.toast)}</div>`;
+  syncHeaderHeight();
 }
 
 /** In-page "tap again to confirm" (browser confirm pop-ups are blocked in some hosts). */
@@ -240,14 +246,9 @@ function onClick(e: MouseEvent): void {
   const d = el.dataset;
   const item = d.item ?? '';
   switch (d.act) {
-    case 'skill-toggle': {
-      const id = d.skill as typeof ui.openSkill;
-      const route = ({ mining: 'mining', refining: 'refining', crafting: 'crafting', trading: 'stall' } as const)[id!];
-      // First tap opens the skill (and its screen); tapping it again on its screen closes the list.
-      ui.openSkill = ui.openSkill === id && ui.route === route ? null : id;
-      ui.route = route;
+    case 'panel':
+      ui.panel = ui.panel === d.panel ? null : (d.panel as 'queue' | 'log');
       break;
-    }
     case 'route':
       ui.route = d.to as Route;
       window.scrollTo(0, 0);
@@ -385,7 +386,6 @@ function onClick(e: MouseEvent): void {
     case 'build-slot':
       ui.hangarSlot = d.slot!;
       ui.route = 'crafting';
-      ui.openSkill = 'crafting';
       requestAnimationFrame(() => document.getElementById('ship-assembly')?.scrollIntoView({ block: 'start' }));
       break;
     case 'pay-repairs': {
@@ -525,9 +525,6 @@ export function start(container: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   ui.dev = import.meta.env.DEV || params.get('dev') === '1' || (window as { __DEEPCORE_DEV__?: boolean }).__DEEPCORE_DEV__ === true;
   load();
-  // Open the sidebar on the skill that's working.
-  const cur = store.state.queue[0];
-  if (cur && cur.kind !== 'assemble') ui.openSkill = ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'trading' } as const)[cur.kind];
   render();
   showReturnScreen();
   document.addEventListener('click', onClick);

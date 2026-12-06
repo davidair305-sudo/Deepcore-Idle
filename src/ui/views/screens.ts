@@ -13,7 +13,7 @@ import { esc, fmt, money, pct } from '../format';
 import { drawItem, itemIcon } from '../icons';
 import { P, Px, asteroidScene, cityCenterScene, craftingScene, hangarScene, miningScene, refiningScene, tradeRingScene } from '../pixel';
 import { ui, type MapSite } from '../uiState';
-import { actionButtons, banner, iconBox, itemHead, qualityLabel } from './common';
+import { actionButtons, banner, iconBox, itemHead, qualityLabel, standingPanel } from './common';
 import { shipBuildSection } from './hangar';
 
 const fakeStep = (s: GameState, kind: ActionKind, target: string): QueueStep => ({
@@ -380,7 +380,9 @@ export function cityScreen(s: GameState, now: number): string {
       ['mission', 'Mission desk'],
       ['present', 'Present ore'],
     ])}
-    ${body}`;
+    ${body}
+    <h2>Your standing</h2>
+    <div class="standing-wide">${standingPanel(s)}</div>`;
 }
 
 // ---------- Inventory ----------
