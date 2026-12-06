@@ -1,5 +1,5 @@
 import type { ColonyId, SkillId } from '../data/types';
-import { COLONIES } from '../data/world';
+import { COLONIES, HOME_COLONY } from '../data/world';
 import { PARTS, SYSTEMS, TIERS, type Tier } from '../data/ship';
 import { newGame, type ActionKind, type GameState } from '../engine/state';
 
@@ -47,9 +47,9 @@ export function normalizeState(raw: unknown): GameState {
   if (!isObj(raw)) return s;
   if (isObj(raw.xp)) for (const k of Object.keys(s.xp) as SkillId[]) s.xp[k] = Math.max(0, num(raw.xp[k], 0));
   s.credits = Math.max(0, num(raw.credits, 0));
-  if (isObj(raw.rep)) for (const k of Object.keys(s.rep) as ColonyId[]) s.rep[k] = Math.max(0, num(raw.rep[k], 0));
-  // Closed colonies (Phase 2) send you home.
-  if (typeof raw.colony === 'string' && COLONIES.some((c) => c.id === raw.colony && c.open)) s.colony = raw.colony as ColonyId;
+  // One colony standing (D28): standing earned at the other bases in older saves is folded in.
+  if (isObj(raw.rep)) s.rep[HOME_COLONY] = (Object.keys(s.rep) as ColonyId[]).reduce((a, k) => a + Math.max(0, num((raw.rep as Record<string, unknown>)[k], 0)), 0);
+  // Everything happens at the main base (D28); s.colony stays HOME_COLONY.
   if (isObj(raw.inventory))
     for (const [item, stacks] of Object.entries(raw.inventory)) {
       if (!isObj(stacks)) continue;
@@ -68,7 +68,7 @@ export function normalizeState(raw: unknown): GameState {
       .map((q) => ({
         kind: q.kind as ActionKind,
         target: q.target as string,
-        colony: COLONIES.some((c) => c.id === q.colony) ? (q.colony as ColonyId) : s.colony,
+        colony: HOME_COLONY,
         durationMs: typeof q.durationMs === 'number' && q.durationMs > 0 ? q.durationMs : null,
         pick: q.pick === 'highest' ? 'highest' : 'lowest',
         elapsedMs: Math.max(0, num(q.elapsedMs, 0)),
@@ -108,6 +108,21 @@ export function normalizeState(raw: unknown): GameState {
     s.ship.crashes = Math.max(0, Math.floor(num(sh.crashes, 0)));
     s.ship.robot = sh.robot === true;
     s.ship.awarded = sh.awarded === true;
+  }
+  if (isObj(raw.exports)) {
+    const ex = raw.exports;
+    if (isObj(ex.boards)) s.exports.boards = ex.boards as GameState['exports']['boards'];
+    const r = ex.run;
+    if (isObj(r) && typeof r.item === 'string' && COLONIES.some((c) => c.id === r.base))
+      s.exports.run = {
+        base: r.base as ColonyId,
+        item: r.item,
+        amount: Math.max(0, Math.floor(num(r.amount, 0))),
+        credits: Math.max(0, num(r.credits, 0)),
+        rep: Math.max(0, num(r.rep, 0)),
+        remainingMs: Math.max(0, num(r.remainingMs, 0)),
+      };
+    s.exports.done = Math.max(0, Math.floor(num(ex.done, 0)));
   }
   // Queue slots follow the installed systems.
   s.queueSlots = Math.max(s.queueSlots, 1 + s.ship.systems.length);

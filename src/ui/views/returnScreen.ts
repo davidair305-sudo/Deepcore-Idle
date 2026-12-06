@@ -77,7 +77,9 @@ export function returnScreen(s: GameState, a: Away, now: number): string {
   }
   const random = [...grouped.values()].map((g) => ({ ...g, text: g.n > 1 ? `${g.text} ×${g.n}` : g.text }));
   const stops = r.events.flatMap((e) => (e.type === 'stepStopped' || e.type === 'stepDone' ? [e] : []));
+  const exported = r.events.flatMap((e) => (e.type === 'exported' ? [e.run] : []));
   const cards = [
+    ...exported.map((x) => `<div class="rs-card good rs-flip" style="${at()}">Export back from ${esc(getColony(x.base).name)}: +${fmt(x.credits)} CR, +${fmt(x.rep)} standing</div>`),
     ...random.filter((e) => e.good).slice(0, 4).map((e) => `<div class="rs-card good rs-flip" style="${at()}">${esc(e.text)}</div>`),
     ...random.filter((e) => !e.good).slice(0, 3).map((e) => `<div class="rs-card bad rs-flip" style="${at()}">${esc(e.text)} <em>Already taken.</em></div>`),
     ...stops.slice(0, 3).map((e) =>
@@ -106,13 +108,13 @@ export function returnScreen(s: GameState, a: Away, now: number): string {
   const timers = [
     cur ? (cur.durationMs != null ? `Current step ends in ${duration(cur.durationMs - cur.elapsedMs)}` : `Still running: ${targetName(cur)}`) : 'Nothing running: pick a new action',
     `New contracts in ${duration(msToNextBoard(now))}`,
-  ];
-  const colony = getColony(a.colony);
+    s.exports.run ? `Export back in ${duration(s.exports.run.remainingMs)}` : '',
+  ].filter(Boolean);
 
   return `<div class="rs" role="dialog" aria-modal="true" aria-labelledby="rs-title" data-act="rs-skip">
     <div class="rs-panel">
       <div class="rs-top">
-        <div><small class="kicker">Shift report // ${esc(colony.name)}</small>
+        <div><small class="kicker">Shift report // Deepcore Base</small>
           <h2 id="rs-title" class="rs-title">Welcome back, miner.</h2>
           <p class="num rs-away">Away ${duration(a.awayMs)}${a.effectiveMs < a.awayMs - 60_000 ? ` <span class="dim">(counted as ${duration(a.effectiveMs)}: time after 24 h counts at half)</span>` : ''}</p></div>
         <div class="rs-skipwrap"><span class="logo-big" aria-hidden="true"></span><button class="btn ghost sm" data-act="rs-skip">Skip</button></div>

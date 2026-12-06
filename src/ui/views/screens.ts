@@ -28,7 +28,7 @@ const fakeStep = (s: GameState, kind: ActionKind, target: string): QueueStep => 
 
 const perHour = (ms: number) => 3_600_000 / ms;
 const running = (s: GameState, kind: ActionKind) => s.queue[0]?.kind === kind;
-const colonyLabel = (id: ColonyId) => (id === HOME_COLONY ? 'Deepcore Colony' : getColony(id).name);
+const colonyLabel = (id: ColonyId) => getColony(id).name;
 
 function tabs<T extends string>(act: string, current: T, list: [T, string][]): string {
   return `<div class="tabs" role="tablist">${list
@@ -47,71 +47,76 @@ interface Site {
 }
 
 const SITES: Site[] = [
-  { id: 'authority', name: 'Deepcore Colony', x: 27, y: 52 },
-  { id: 'union', name: "Miners' Union", x: 40, y: 30 },
-  { id: 'corporate', name: 'Corporate Claim', x: 62, y: 66 },
+  { id: 'authority', name: 'Deepcore Base', x: 27, y: 52 },
+  { id: 'union', name: "Miners' Union Base", x: 40, y: 30 },
+  { id: 'corporate', name: 'Corporate Base', x: 62, y: 66 },
   { id: 'oil', name: 'Oil fields', x: 22, y: 77 },
   { id: 'abandoned', name: 'Abandoned colony', x: 92, y: 29 },
 ];
 
+/** Map marker style: the main base, an export destination, a locked site, or off-asteroid. */
 function siteState(s: GameState, id: MapSite): 'here' | 'open' | 'locked' | 'ship' {
   if (id === 'abandoned') return 'ship';
   if (id === 'oil') return s.oil.oilDepot ? 'open' : 'locked';
-  if (!getColony(id).open) return 'locked';
-  return s.colony === id ? 'here' : 'open';
+  return getColony(id).open ? 'here' : 'open';
+}
+
+function demandLine(id: ColonyId): string {
+  const d = getColony(id).demand;
+  const names: Record<string, string> = { ore: 'ore', bar: 'bars', part: 'ship parts', gem: 'gems', jewelry: 'jewelry' };
+  return Object.entries(d)
+    .filter(([, m]) => (m ?? 1) > 1)
+    .map(([k, m]) => `${names[k] ?? k} (+${Math.round(((m ?? 1) - 1) * 100)}%)`)
+    .join(', ');
 }
 
 function sitePanel(s: GameState, id: MapSite): string {
   const st = siteState(s, id);
   if (id === 'oil')
     return `<small class="kicker">Deepcore Colony</small><h2 class="site-h">Oil fields</h2><span class="tag ${st === 'open' ? 'cyan' : 'grey'}">${st === 'open' ? 'Open' : 'Locked'}</span>
-      <p>The only oil on the asteroid. ${s.oil.oilDepot ? 'Your depot is pumping: mine <b>crude oil</b> in Deepcore Colony’s Mining quarter, then refine it into ship fuel.' : 'Deepcore Colony opens it when you finish the <b>oil depot</b> mission at City Center.'}</p>`;
+      <p>The only oil on the asteroid. ${s.oil.oilDepot ? 'Your depot is pumping: mine <b>crude oil</b> on the Mining page, then refine it into ship fuel.' : 'It opens when you finish the <b>oil depot</b> mission at City Center.'}</p>`;
   if (id === 'abandoned')
-    return `<small class="kicker">Off the asteroid</small><h2 class="site-h">Abandoned colony</h2>${s.ship.arrived ? '<span class="tag cyan">Visited · Phase 2</span>' : '<span class="tag grey">Needs a ship</span>'}
-      <p>An empty claim on a small rock past the night side: no fees, no rules, no one to ask. You'll need a ship that can launch, and some luck, to get there. Your first destination once you leave the asteroid.</p>`;
+    return `<small class="kicker">Off the asteroid</small><h2 class="site-h">Abandoned colony</h2>${s.ship.arrived ? '<span class="tag cyan">Visited</span>' : '<span class="tag grey">Needs a ship</span>'}
+      <p>An empty claim on a small rock past the night side: no fees, no rules, no one to ask. You'll need a ship that can launch, and some luck, to get there.</p>
+      <p class="dim">It's your first step into space. Other asteroids, with their own ores, open in Phase 2: the better your ship, the further it goes.</p>`;
   const c = getColony(id);
+  const rep = s.rep[HOME_COLONY];
   if (!c.open)
-    return `<small class="kicker">Colony</small><h2 class="site-h">${esc(c.name)}</h2><span class="tag grey">Phase 2</span>
-      <p>Another claim on the asteroid, with its own ores, prices and standing. It isn't taking new miners yet: it opens in Phase 2, along with the ores mined there (${c.ores.filter((o) => !getColony(HOME_COLONY).ores.includes(o)).map((o) => getItem(o).name.toLowerCase()).join(', ')}).</p>
-      <p class="dim">Everything for your first ship is at Deepcore Colony.</p>`;
-  const rep = s.rep[id];
+    return `<small class="kicker">Export destination</small><h2 class="site-h">${esc(c.name)}</h2><span class="tag cyan">Exports</span>
+      <p>Another base of Deepcore Colony, across the asteroid. It posts <b>export orders</b>: fly the goods over in your ship and get paid well above market, plus standing.</p>
+      <p>Pays extra for: <b>${esc(demandLine(id) || 'nothing in particular')}</b>.</p>
+      <p class="dim">Exports run alongside your queue and don't use a queue slot. Send them from the Hangar once your ship has a hull, engines and cockpit.</p>`;
   const r = rankForRep(rep);
   const cells = Array.from({ length: 16 }, (_, i) => `<i${i < Math.round(rankProgress(rep) * 16) ? ' class="on"' : ''}></i>`).join('');
   const can = [
-    `Mining: ${c.ores.map((o) => getItem(o).name.toLowerCase()).join(', ')}`,
-    `Refining: ${c.bars.map((b) => getItem(b).name.replace(' bar', '').toLowerCase()).join(', ')} bars`,
+    'Mining: every ore on the asteroid',
+    'Refining: every bar',
+    'Workshop: items and ship parts',
     `Trade ring: your stall${c.hasBroker ? ' and the broker' : ''}`,
-    `City Center: task board${id === HOME_COLONY ? ', the oil depot mission' : ''}, presenting goods`,
+    'City Center: missions, task board, presenting goods',
+    'Hangar: build the ship, launch, send exports',
   ];
-  return `<small class="kicker">${id === HOME_COLONY ? 'Home colony' : 'Colony'}</small><h2 class="site-h">${esc(colonyLabel(id))}</h2>
-    ${st === 'here' ? '<span class="tag amber">You are here</span>' : ''}
-    <div class="duo"><div class="stat"><small>Colony fee</small><b class="num amber-t">${pct(colonyFee(id, rep))}</b></div><div class="stat"><small>Your standing</small><b class="num cyan-t">Rank ${r}</b></div></div>
+  return `<small class="kicker">Main base</small><h2 class="site-h">${esc(c.name)}</h2>
+    <div class="duo"><div class="stat"><small>Colony fee</small><b class="num amber-t">${pct(colonyFee(HOME_COLONY, rep))}</b></div><div class="stat"><small>Your standing</small><b class="num cyan-t">Rank ${r}</b></div></div>
     <div class="cells big">${cells}</div>
-    <h3 class="kicker amber-k">What you can do here</h3>
+    <h3 class="kicker amber-k">What happens here</h3>
     <ul class="can">${can.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-    <p class="dim">${esc(c.note)} Standing here is separate from every other colony.</p>`;
+    <p class="dim">${esc(c.note)}</p>`;
 }
 
 export function mapScreen(s: GameState): string {
-  const sel = ui.mapSite ?? s.colony;
+  const sel = ui.mapSite ?? HOME_COLONY;
   const markers = SITES.map((site) => {
     const st = siteState(s, site.id);
     return `<button class="site ${st}${sel === site.id ? ' sel' : ''}" style="left:${site.x}%;top:${site.y}%" data-act="site" data-site="${site.id}">
       <i aria-hidden="true"></i><span>${esc(site.name)}</span></button>`;
   }).join('');
-  const st = siteState(s, sel);
-  const btn =
-    st === 'here'
-      ? `<button class="btn ghost wide" data-act="back-to-work">Back to work</button>`
-      : st === 'open' && sel !== 'oil'
-        ? `<button class="btn amber wide" data-act="enter" data-colony="${sel}">Go here</button>`
-        : '';
   return `<div class="mapwrap">
     <div class="mapcol">
       <div class="mapbox">${asteroidScene()}${markers}</div>
-      <div class="legend"><span><i class="d here"></i>You are here</span><span><i class="d open"></i>Open</span><span><i class="d locked"></i>Locked</span><span><i class="d ship"></i>Needs a ship</span></div>
+      <div class="legend"><span><i class="d here"></i>Main base</span><span><i class="d open"></i>Export / open</span><span><i class="d locked"></i>Locked</span><span><i class="d ship"></i>Needs a ship</span></div>
     </div>
-    <aside class="sitepanel">${sitePanel(s, sel)}${btn}</aside>
+    <aside class="sitepanel">${sitePanel(s, sel)}</aside>
   </div>`;
 }
 
@@ -199,8 +204,7 @@ export function craftingScreen(s: GameState): string {
     tab === 'parts'
       ? shipPartsList(s)
       : `<p class="note">Crafting turns bars and gems into ship components and jewelry. Higher Crafting means fewer botched crafts and better quality.</p>
-         ${group('Ship components', 'part')}${group('Gems and jewelry', 'jewelry')}
-         <p class="note">Coming in Phase 2, with ores from other asteroids: ${CRAFTABLES.filter((c) => !isReachable(c.id)).map((c) => c.name.toLowerCase()).join(', ')}.</p>`;
+         ${group('Ship components', 'part')}${group('Gems and jewelry', 'jewelry')}`;
   return `${banner('Workshop // Fabrication bay', 'Crafting', undefined, craftingScene(running(s, 'craft') || running(s, 'assemble')))}
     <div class="tabs" role="tablist"><button role="tab" class="tab${tab === 'items' ? ' on' : ''}" aria-selected="${tab === 'items'}" data-act="craft-tab" data-tab="items">Items</button>
       <button role="tab" class="tab${tab === 'parts' ? ' on' : ''}" aria-selected="${tab === 'parts'}" data-act="craft-tab" data-tab="parts">Ship parts${s.oil.hangar ? '' : ' · locked'}</button></div>
@@ -324,7 +328,6 @@ function cashOutTable(s: GameState, mode: 'donate' | 'broker'): string {
 }
 
 function missionTab(s: GameState): string {
-  if (s.colony !== HOME_COLONY) return `<p class="note">The oil depot mission is posted at the Deepcore Colony mission desk.</p>`;
   const rows = OIL_CHAIN.map((step, i) => {
     const done = i < s.oil.step;
     const cur = i === s.oil.step;

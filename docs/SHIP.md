@@ -39,7 +39,7 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
   | --- | --- | --- | --- | --- |
   | Basic | 10 | 2,500 cr | — | +0 |
   | Improved | 25 | 50,000 cr | 4 | +12 |
-  | Advanced | 45 | 250,000 cr | 7 | +25 | (**Phase 2**: needs other asteroids' materials, D27)
+  | Advanced | 45 | 250,000 cr | 7 | +25 |
 
   The design bonus is added on top of the rolled quality: a better design is worth something even with the same materials. (S6 tuning lowered the gates from Crafting 35 / rank 5 and Crafting 60 / rank 8.)
 
@@ -51,8 +51,8 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
   | --- | --- | --- | --- |
   | Hull | 10 steel + 10 bronze | 20 hull frame sections + 10 steel plating | 30 hull frame sections + 10 gravsteel |
   | Engines | 15 bronze + 8 steel | 15 power core cells + 10 cobalt steel | 20 engine coils + 10 power core cells |
-  | Cockpit | 6 steel + 2 polished gems | 5 power core cells + 10 steel plating + 4 polished gems | 15 life support modules + 5 nav circuits |
-  | Landing gear | 12 steel + 4 bronze | 12 cobalt steel + 8 steel plating | 10 gravsteel + 10 ferro-titanium |
+  | Cockpit | 6 steel + 2 polished gems | 10 life support modules + 10 steel plating | 15 life support modules + 5 nav circuits |
+  | Landing gear | 12 steel + 4 bronze | 10 ferro-titanium + 10 steel plating | 10 gravsteel + 10 ferro-titanium |
   | Nose | 12 bronze | 15 cobalt steel + 5 steel plating | 15 ferro-titanium + 30 cryolite |
   | Wings | 8 bronze + 4 steel | 10 hull frame sections | 20 ferro-titanium + 5 gravsteel |
   | Mining rig | 10 bronze + 4 steel | 10 power core cells + 10 cobalt steel | 10 engine coils + 10 gravsteel |
@@ -67,7 +67,7 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
 
   | Trip | Base fuel | Danger | In v0.1 |
   | --- | --- | --- | --- |
-  | Belt hop between colonies (export contracts) | 20 | 0.5 | Defined, used in Phase 2 |
+  | Belt hop to another base (export runs, D28) | 20 | — | Export runs: always safe in v0.1 |
   | Abandoned colony (leave the asteroid) | 200 | 1.0 | **The v0.1 launch** |
 
 - Fuel used = base × (1.3 − 0.6 × engine quality / 100): junk engines burn ~25% more, perfect engines ~30% less.

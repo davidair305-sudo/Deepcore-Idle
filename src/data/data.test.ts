@@ -20,7 +20,7 @@ describe('data tables', () => {
     }
   });
 
-  it('puts every ore in at least one colony (free switching makes all reachable)', () => {
+  it('puts every ore at the main base (D28)', () => {
     const mined = new Set(COLONIES.flatMap((c) => c.ores));
     for (const o of ORES) expect(mined.has(o.id), o.id).toBe(true);
   });
@@ -34,7 +34,7 @@ describe('data tables', () => {
     expect(getItem('titanium')).toMatchObject({ miningLevel: 50, yield: 0.4, xp: 30, value: 20 });
     expect(getItem('cobaltSteel')).toMatchObject({ refiningLevel: 30, xp: 45, value: 104 });
     expect(getItem('navCircuit')).toMatchObject({ craftingLevel: 75, xp: 120, value: 120 });
-    expect(COLONIES.map((c) => c.startingFee)).toEqual([0.6, 0.75, 0.85]);
+    expect(COLONIES[0]!.startingFee).toBe(0.6); // one colony, one fee (D28)
   });
 
   it('references real kits in oil chain rewards', () => {

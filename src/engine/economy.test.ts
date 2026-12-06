@@ -194,7 +194,7 @@ describe('oil depot chain', () => {
   it('only accepts turn-ins at the Authority', () => {
     const s = newGame();
     s.colony = 'union';
-    expect(oilBlockReason(s)).toBe('Turn in at the Deepcore Colony');
+    expect(oilBlockReason(s)).toBe('Turn in at the Deepcore Base');
   });
 
   it('ignores sales made before step 4', () => {

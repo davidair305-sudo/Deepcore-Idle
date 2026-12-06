@@ -59,6 +59,38 @@ export interface GameState {
   boards: Partial<Record<ColonyId, ContractBoard>>;
   /** The starship (docs/SHIP.md). */
   ship: ShipState;
+  /** Export contracts (D28): the other bases' orders and the run in flight. */
+  exports: ExportState;
+}
+
+export interface ExportOrder {
+  readonly item: string;
+  readonly amount: number;
+  readonly credits: number;
+  readonly rep: number;
+  done: boolean;
+}
+
+export interface ExportBoard {
+  readonly window: number;
+  readonly offers: ExportOrder[];
+}
+
+export interface ExportRun {
+  base: ColonyId;
+  item: string;
+  amount: number;
+  credits: number;
+  rep: number;
+  /** Time left until the ship is back and you're paid, ms. */
+  remainingMs: number;
+}
+
+export interface ExportState {
+  boards: Partial<Record<ColonyId, ExportBoard>>;
+  run: ExportRun | null;
+  /** Runs completed. */
+  done: number;
 }
 
 export interface InstalledPart {
@@ -127,6 +159,7 @@ export function newGame(): GameState {
     oil: { step: 0, sales: 0, token: false, hangar: false, oilDepot: false },
     boards: {},
     ship: newShip(),
+    exports: { boards: {}, run: null, done: 0 },
   };
 }
 

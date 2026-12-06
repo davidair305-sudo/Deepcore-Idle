@@ -23,6 +23,7 @@ import { TIERS, parseAssembly } from '../data/ship';
 import { clampQuality } from './quality';
 import { getItem } from '../data/items';
 import { checkPrestige } from './ship';
+import { advanceExport, type ExportDone } from './exports';
 
 /** Crafting XP for assembling: half the value of the parts used. */
 export const ASSEMBLY_XP_SHARE = 0.5;
@@ -40,7 +41,8 @@ export type GameEvent =
   | { type: 'random'; event: RandomEvent }
   | { type: 'gem'; quality: number }
   | { type: 'assembled'; target: string; quality: number }
-  | { type: 'prestige' };
+  | { type: 'prestige' }
+  | { type: 'exported'; run: ExportDone };
 
 export interface AdvanceResult {
   events: GameEvent[];
@@ -95,6 +97,9 @@ export function advance(s: GameState, ms: number, rng: Rng): AdvanceResult {
     // An assembly step builds one part, then the queue moves on.
     if (step.kind === 'assemble' || (step.durationMs != null && step.elapsedMs >= step.durationMs)) finishStep(s, step, result);
   }
+  // The export run flies alongside the queue (no slot, D28).
+  const run = advanceExport(s, Math.max(0, ms));
+  if (run) result.events.push({ type: 'exported', run });
   if (checkPrestige(s)) result.events.push({ type: 'prestige' });
   return result;
 }

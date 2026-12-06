@@ -86,7 +86,7 @@ describe('assembling', () => {
     expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toMatch(/^Out of materials/);
     expect(assemblyBlockReason(s, 'warp:drive')).toBe("warp:drive isn't a ship part");
     s.colony = 'union';
-    expect(assemblyBlockReason(s, partTarget('hull', 'basic'))).toBe('Assemble in the hangar at Deepcore Colony');
+    expect(assemblyBlockReason(s, partTarget('hull', 'basic'))).toBe('Assemble in the hangar at Deepcore Base');
   });
 
   it('installs systems that add queue slots, once each', () => {
@@ -252,34 +252,24 @@ describe('effects and the prestige award', () => {
   });
 });
 
-describe('v0.1 is Deepcore-only (D27)', () => {
-  it('closes the other colonies', () => {
+describe('one colony, three bases (D28)', () => {
+  it('does all the work at the main base; the other bases are export destinations', () => {
     const s = newGame();
     s.xp.mining = xpForLevel(60);
-    s.colony = 'union';
     startAction(s, { kind: 'mine', target: 'titanium' });
-    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: "Miners' Union Deepshafts opens in Phase 2" });
+    advance(s, 60_000, quietRng);
+    expect(s.xp.mining).toBeGreaterThan(xpForLevel(60));
+    s.colony = 'union';
+    startAction(s, { kind: 'mine', target: 'copper' });
+    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: "Miners' Union Base is an export destination: work happens at Deepcore Base" });
   });
 
-  it('only counts items made from Deepcore ores as reachable', async () => {
-    const { isReachable } = await import('../data/items');
-    expect(isReachable('cobaltSteel')).toBe(true);
-    expect(isReachable('hullFrameSection')).toBe(true);
-    expect(isReachable('bronzeGemRing')).toBe(true);
-    expect(isReachable('ferroTitanium')).toBe(false);
-    expect(isReachable('lifeSupportModule')).toBe(false);
-    expect(isReachable('navCircuit')).toBe(false);
-  });
-
-  it('keeps every Basic and Improved ship part buildable; Advanced waits for Phase 2', async () => {
-    const { isReachable } = await import('../data/items');
-    for (const tiers of Object.values(PART_RECIPES)) {
-      for (const id of Object.keys(tiers.basic)) expect(isReachable(id), id).toBe(true);
-      for (const id of Object.keys(tiers.improved)) expect(isReachable(id), id).toBe(true);
-    }
+  it('can make every item and every ship tier again', async () => {
+    const { isReachable, ALL_ITEMS } = await import('../data/items');
+    for (const it of ALL_ITEMS) expect(isReachable(it.id), it.id).toBe(true);
     const s = hangarReady();
     s.rep.authority = repForRank(10);
     s.xp.crafting = xpForLevel(80);
-    expect(assemblyBlockReason(s, partTarget('hull', 'advanced'))).toBe('Advanced parts arrive in Phase 2');
+    expect(assemblyBlockReason(s, partTarget('hull', 'advanced'))).toMatch(/^Out of materials/);
   });
 });

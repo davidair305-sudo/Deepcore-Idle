@@ -84,7 +84,7 @@ describe('mining', () => {
     const r = advance(s, 10_000, quietRng);
     expect(r.events[0]).toMatchObject({ type: 'stepStopped', reason: 'Needs Mining 12' });
     startAction(s, { kind: 'mine', target: 'titanium' });
-    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: "Titanium isn't mined at Deepcore Colony" });
+    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: 'Needs Mining 50' });
   });
 
   it('yields more with lower fees, kits and levels', () => {
@@ -160,12 +160,13 @@ describe('refining, crafting and the queue', () => {
     expect(s.queue).toEqual([]);
   });
 
-  it('only refines bars the colony refines', () => {
+  it('refines every bar at the main base (D28)', () => {
     const s = withLevels({ refining: 60 });
     addItem(s.inventory, 'titanium', 50, 2);
     addItem(s.inventory, 'ferrocite', 50, 1);
     startAction(s, { kind: 'refine', target: 'ferroTitanium' });
-    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: "Ferro-Titanium bar isn't refined at Deepcore Colony" });
+    advance(s, 10_000, quietRng);
+    expect(countItem(s.inventory, 'ferroTitanium')).toBe(1);
   });
 
   it('respects queue slots', () => {

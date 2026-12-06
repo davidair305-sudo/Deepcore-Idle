@@ -1,10 +1,8 @@
-import { getColony } from '../../data/world';
 import { targetName } from '../../engine/actions';
 import { outputName, projectQueue, type QueueProjection, type StepProjection } from '../../engine/projection';
 import type { GameState } from '../../engine/state';
 import { duration, esc, fmt } from '../format';
 import { itemIcon } from '../icons';
-import { ui } from '../uiState';
 import { banner } from './common';
 
 // Shift planner (decision D23): every queue slot with its own time limit,

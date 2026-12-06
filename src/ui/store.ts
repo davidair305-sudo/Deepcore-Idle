@@ -1,3 +1,4 @@
+import { getColony } from '../data/world';
 import { getItem } from '../data/items';
 import { targetName } from '../engine/actions';
 import { applyOffline } from '../engine/offline';
@@ -63,6 +64,11 @@ export function describeEvent(e: GameEvent): { text: string; tone: LogEntry['ton
       return { text: `Hangar: ${targetName(e)} installed${e.target.startsWith('system:') ? '' : ` (quality ${e.quality})`}`, tone: 'good' };
     case 'prestige':
       return { text: 'Deepcore Colony awards you a government vessel and a work robot!', tone: 'good' };
+    case 'exported':
+      return {
+        text: `Export back from ${getColony(e.run.base).name}: ${e.run.amount} ${getItem(e.run.item).name} delivered, +${e.run.credits.toLocaleString('en-US')} CR, +${e.run.rep.toLocaleString('en-US')} standing`,
+        tone: 'good',
+      };
   }
 }
 

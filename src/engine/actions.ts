@@ -93,7 +93,7 @@ export const OIL_DEPOT_LOCK = 'Opens with the oil depot (mission step 5)';
 /** Why a step can't run right now, or null if it can. */
 export function blockReason(s: GameState, step: QueueStep): string | null {
   const colony = getColony(step.colony);
-  if (!colony.open) return `${colony.name} opens in Phase 2`;
+  if (!colony.open) return `${colony.name} is an export destination: work happens at Deepcore Base`;
   if (step.kind === 'mine') {
     const ore = getOre(step.target);
     if (!ore) return `${step.target} isn't an ore`;
@@ -125,7 +125,7 @@ export function assemblyBlockReason(s: GameState, target: string, colony: Colony
   const a = parseAssembly(target);
   if (!a) return `${target} isn't a ship part`;
   if (!s.oil.hangar) return 'You need a hangar bay first';
-  if (colony !== HOME_COLONY) return 'Assemble in the hangar at Deepcore Colony';
+  if (colony !== HOME_COLONY) return 'Assemble in the hangar at Deepcore Base';
   if (a.kind === 'part' && TIERS[a.tier].phase2) return `${TIERS[a.tier].name} parts arrive in Phase 2`;
   if (a.kind === 'system' && s.ship.systems.includes(a.id)) return `${a.name} is already installed`;
   if (level(s, 'crafting') < a.craftingLevel) return `Needs Crafting ${a.craftingLevel}`;

@@ -59,7 +59,7 @@ Hours of pure mining to reach a level, by XP multiplier:
 **Goal of v0.1:** the player levels every skill, builds a spacecraft and **launches off the home asteroid**. A junk ship can launch but almost never arrives; arriving triggers the v0.1 ending and the start of Phase 2.
 
 **In:**
-- Mining, Refining, Crafting, Trading; 3 colonies with free switching.
+- Mining, Refining, Crafting, Trading at the main base; export runs to the two other bases (D28).
 - Reputation and fees; ranks gate the kit trader (rank 4) and the launch modules.
 - Selling: stall, broker, donate. **No market buying** (D3).
 - Kit trader (kits can't be resold or donated, so this is safe).
@@ -142,7 +142,7 @@ The ship's computer runs your shift schedule, so queue slots are ship upgrades. 
 
 - Actions are start/stop. A queued step can have a **time limit** (e.g. "mine copper for 6 h"); a mining step needs one when steps come after it, since mining never runs out. Refining and crafting can also end when inputs run out. The queue obeys the 24 h + 48 h offline cap (decision D13).
 - So the hangar must open early (proposed: after oil chain step 2, not at rank 5); the launch modules are where the rank gates sit.
-- Export contracts (GDD: the nav computer's AI pilot flies contracts as a parallel action) stay parked for Phase 2.
+- Export runs are in v0.1 (D28): the secondary action, flown by your own ship alongside the queue.
 
 ---
 
@@ -196,6 +196,7 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
   - Done 2026-12-06. `views/hangar.ts`: the bay scene with the ship, 9 part slots (quality bars) and 2 systems, a slot panel with all three tiers (recipe with have/need, gates, fee, design bonus, Start / + Queue), and the flight deck (rating, arrival odds, fuel per trip, repairs, Launch). `views/launch.ts`: the travel-roll scene (~1.8 s), then the "Ooopsie, we crashed. Damage report" (parts before → after, fuel, repair bill, Pay / Later), turn-back and encounter cards, and the Phase 2 screen. Map: oil fields open and the abandoned colony shows Visited. The next-goal guide covers Scheduler → parts → repairs → fuel → launch. A toast celebrates the government vessel.
 - [ ] **S8 — Playtest + balance + release.** Full playthrough with the sim and by hand, tune, update the GDD, tag v0.1, publish.
   - In progress 2026-12-06. Done so far: 5-seed sim run (oil depot day 5, Scheduler 4.5, Basic ship 9.5, first launch day 10 at ~30%, arrival day ~10–11); UI sweep of all 10 screens in fresh/mid/late states at 390, 820 and 1280 px (no errors, no sideways scroll); Trading XP cut to 5 + 10% of credits (Trading ~20 by day 21 instead of ~30); GDD rewritten for v0.1; README; version 0.1.0 shown in Settings; CI actions bumped off Node 20.
+  - D28 done 2026-12-06: bases instead of colonies, one reputation, no "You are here", every ore back at the main base, export runs (engine `src/engine/exports.ts` + tests, Hangar panel, action-bar line, return-screen card, bot). The bot only flies exports after arriving (it keeps fuel for the launch), so exports don't change the sim's pacing.
   - Left: decision P6 (arrival pacing), the owner's playthrough, then tag v0.1.
 
 ---
@@ -205,7 +206,7 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
 | # | Decision | Status |
 | --- | --- | --- |
 | D1 | v0.1 goal: level the skills, build the ship, launch off the asteroid; arriving triggers Phase 2 | **Decided** |
-| D2 | Free colony switching in Phase 1 | **Decided** |
+| D2 | Free colony switching in Phase 1 | Superseded by D28 |
 | D3 | No market buying in v0.1; kit trader stays | **Decided** |
 | D4 | Tech: Vite + TypeScript on GitHub Pages | **Decided** |
 | D5 | Target time to a ship with decent odds: 2–3 weeks, checking in twice a day | **Decided** |
@@ -225,10 +226,11 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
 | D21 | Pacing (P5, option 3): Basic parts are cheap scrap-metal builds straight from bars (first launch ~day 10); a self-built 50% ship stays a ~4-week chase, and the awarded ship is the ~2-week path to 50% | **Decided** |
 | D22 | Screen structure: **header** (brand, location, fee/rank, map, settings, credits) with an **action bar** under it (what's running with live progress, what's next, Queue and Log drop-downs, Stop); **menu** is navigation only (Skills, Colony); each **screen** holds all the actions for its skill at the colony you're in, full width. Colony standing lives in City Center and on the map | **Decided** |
 | D23 | **Shift planner** (Queue screen, from the action bar's Queue button): each slot with its own time limit, reorder and remove, a forecast per step (start → end, output and quality, inputs used), warnings for steps that won't run or run out early, the plan's finish time, and locked slots with what unlocks them. Engine: `engine/projection.ts` | **Decided** |
-| D24 | **Location rule:** you're always at one colony ("You are here"); you act only where you are, and you move only on the map. Goals and Back to work point you to the map instead of moving you. **Tapping a skill in the menu opens that skill's page** (no pop-ups) with every action at your location as cards, shown first; the next-goal card sits below them on skill pages. Ship assembly needs you at Deepcore Colony | **Decided** |
+| D24 | *(Location rule retired by D28; the rest stands.)* **Location rule:** you're always at one colony ("You are here"); you act only where you are, and you move only on the map. Goals and Back to work point you to the map instead of moving you. **Tapping a skill in the menu opens that skill's page** (no pop-ups) with every action at your location as cards, shown first; the next-goal card sits below them on skill pages. Ship assembly needs you at Deepcore Colony | **Decided** |
 | D25 | Arrival pacing (P6): **keep** the ~10–11 day Phase 1 playthrough for v0.1 | **Decided** |
 | D26 | **Clarity pass** (owner found Crafting, Hangar, Trade and Queue complicated): Trade is one goods list with a 6-slot stall strip and Sell now; + Queue asks how long on the card, and the Queue screen is a 24 h timeline with one line per step; the Workshop splits into Items (craftable first, locks folded) and Ship parts (one recommended tier per part); the Hangar is a launch checklist with a fix for each missing item. The home colony is called Deepcore Colony everywhere | **Decided** |
-| D27 | **v0.1 is Deepcore-only.** The Miners' Union and Corporate Claim are locked on the map as Phase 2, along with their ores (silicate, ferrocite, titanium, gravium, cryolite, palladium, nullstone) and everything made from them (Ferro-Titanium, Gravsteel, life support, engine coil, nav circuit, gravsteel circlet): content for Phase 2 asteroids. Advanced ship parts wait for Phase 2; Improved cockpit and landing gear use Deepcore materials. Export contracts stay Phase 2 | **Decided** |
+| D27 | **v0.1 is Deepcore-only.** The Miners' Union and Corporate Claim are locked on the map as Phase 2, along with their ores (silicate, ferrocite, titanium, gravium, cryolite, palladium, nullstone) and everything made from them (Ferro-Titanium, Gravsteel, life support, engine coil, nav circuit, gravsteel circlet): content for Phase 2 asteroids. Advanced ship parts wait for Phase 2; Improved cockpit and landing gear use Deepcore materials. Export contracts stay Phase 2 | Superseded by D28 |
+| D28 | **One colony, three bases.** The whole asteroid is Deepcore Colony with **one reputation** and one fee. Its locations are **bases**: Deepcore Base (main: every ore, bar, craft and the hangar, all actions happen here), and the Miners' Union and Corporate bases (export destinations). No "You are here": you're always at the main base. **Export runs are in Phase 1**: the secondary action, no queue slot, fly with hull + engines + cockpit, belt-hop fuel, 1.5 h / 3 h, always safe for now; pay 150% × demand in credits + 80% as reputation. D27's lock-out is undone (all ores, crafts and Advanced parts are back). **Phase 2 is other asteroids**, to reward a better ship | **Decided** |
 | P2 | Quality formulas, tiers and arrival chance = ship quality % (section 3) | Proposed |
 | D11 | The awarded ship has quality ~50 (about 50% arrival odds); a well-crafted ship beats it | **Decided** |
 | D14 | Stall: list several wares, sold one unit at a time **in list order**. Each ware's price slider starts at market price (100%), range 25–300%. Speed = e^((n − p)/n), max 3×, where n is the normal-speed price: 100% at Trading 1, rising 0.25% per level to ~124.5% at 99. Running the stall is an **action** (queueable) | **Decided** |

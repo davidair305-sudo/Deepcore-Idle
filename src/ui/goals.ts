@@ -5,7 +5,6 @@ import { currentOilStep, oilBlockReason } from '../engine/contracts';
 import { countItem } from '../engine/inventory';
 import { MAX_RANK, rankForRep, rankProgress } from '../engine/reputation';
 import type { GameState } from '../engine/state';
-import type { ColonyId } from '../data/types';
 import { LAUNCH_PARTS, PARTS } from '../data/ship';
 import { arrivalChance, missingRequired, tripFuel } from '../engine/ship';
 import { levelProgress, xpForLevel } from '../engine/xp';
@@ -24,8 +23,6 @@ export interface Goal {
   cityTab?: CityTab;
   /** Hangar slot to open. */
   hangarSlot?: string;
-  /** Where you need to be for it; set by nextGoal(). Moving happens on the map. */
-  colony?: ColonyId;
   go: string;
 }
 
@@ -39,14 +36,8 @@ function makeHint(s: GameState, id: string): { route: Route; gate: string | null
   return { route: 'crafting', verb: 'Craft', gate: level(s, 'crafting') < c.craftingLevel ? `Crafting ${c.craftingLevel}` : null };
 }
 
-/** The next goal, and the colony you need to be at for it (all of Phase 1's story is at Deepcore Colony). */
+/** The next goal. Everything happens at the main base (D28). */
 export function nextGoal(s: GameState): Goal {
-  const g = computeGoal(s);
-  const home = g.route === 'mining' || g.route === 'refining' || g.route === 'city' || g.route === 'hangar' || (g.route === 'crafting' && !!g.hangarSlot);
-  return home ? { ...g, colony: HOME_COLONY } : g;
-}
-
-function computeGoal(s: GameState): Goal {
   // Very first visit.
   if (s.xp.mining === 0 && s.queue.length === 0 && Object.keys(s.inventory).length === 0)
     return { title: 'Start your first shift', detail: 'Open the Mining quarter and start mining copper. It keeps going while you’re away.', progress: null, route: 'mining', go: 'Go mine' };
@@ -66,7 +57,7 @@ function computeGoal(s: GameState): Goal {
   const n = s.oil.step + 1;
   const total = OIL_CHAIN.length;
   if (step) {
-    const ready = oilBlockReason(s) === null || (s.colony !== HOME_COLONY && oilBlockReason({ ...s, colony: HOME_COLONY }) === null);
+    const ready = oilBlockReason(s) === null;
     if (ready)
       return { title: `Turn in: ${step.name}`, detail: `Oil depot mission, step ${n} of ${total}. Hand it in at City Center → Mission desk.`, progress: 1, route: 'city', cityTab: 'mission', go: 'Turn in' };
     if (step.deliver) {

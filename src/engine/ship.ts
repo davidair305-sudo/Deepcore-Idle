@@ -50,7 +50,7 @@ export function launchBlockReason(s: GameState, trip: TripId): string | null {
   const t = TRIPS[trip];
   if (!t.open) return `${t.name} trips arrive in Phase 2`;
   if (!s.oil.hangar) return 'You need a hangar bay first';
-  if (s.colony !== HOME_COLONY) return 'Launch from the hangar at Deepcore Colony';
+  if (s.exports.run) return 'Your ship is out on an export run';
   const missing = missingRequired(s);
   if (missing.length) return `Install ${missing.map((m) => PARTS.find((p) => p.id === m)!.name.toLowerCase()).join(', ')} first`;
   if (s.ship.repairBill > 0) return `Pay ${Math.ceil(s.ship.repairBill).toLocaleString('en-US')} cr of repairs first`;

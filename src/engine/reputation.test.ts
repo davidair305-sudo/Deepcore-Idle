@@ -18,8 +18,8 @@ describe('reputation', () => {
     expect(feeAtRank(0.6, 1)).toBeCloseTo(0.55);
     expect(feeAtRank(0.6, 10)).toBeCloseTo(0.1);
     expect(feeAtRank(0.85, 5)).toBeCloseTo(0.475);
-    expect(colonyFee('union', 0)).toBeCloseTo(0.75);
-    expect(colonyFee('corporate', 2_500_000)).toBeCloseTo(0.1);
+    expect(colonyFee('authority', 0)).toBeCloseTo(0.6);
+    expect(colonyFee('authority', 2_500_000)).toBeCloseTo(0.1);
   });
 
   it('reports progress to the next rank', () => {

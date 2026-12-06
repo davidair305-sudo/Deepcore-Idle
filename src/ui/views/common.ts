@@ -1,6 +1,7 @@
-import { CRAFTABLES, getItem } from '../../data/items';
+import { getItem } from '../../data/items';
 import type { SkillId } from '../../data/types';
-import { COLONIES, SKILLS, getColony } from '../../data/world';
+import { HOME_COLONY, SKILLS, getColony } from '../../data/world';
+import { EXPORT_BASES, EXPORT_TRIP_MS, exportBlockReason, exportBoard, shipExportBlock } from '../../engine/exports';
 import { actionTimeMs, level, momentum, skillOf, targetName } from '../../engine/actions';
 import { averageQuality, countItem } from '../../engine/inventory';
 import { qualityTier } from '../../engine/quality';
@@ -31,13 +32,13 @@ export const ROUTE_NAMES: Record<Route, string> = {
 const SKILL_ROUTE: Record<SkillId, Route> = { mining: 'mining', refining: 'refining', crafting: 'crafting', trading: 'stall' };
 
 export function header(s: GameState): string {
-  const c = getColony(s.colony);
-  const r = rankForRep(s.rep[s.colony]);
+  const rep = s.rep[HOME_COLONY];
+  const r = rankForRep(rep);
   return `<header class="hud">
     <div class="hud-top">
       <div class="brand"><span class="logo" aria-hidden="true"></span>DEEPCORE</div>
-      <div class="where"><small>You are here</small><b>${esc(c.name)} <i>›</i> ${ROUTE_NAMES[ui.route]}</b></div>
-      <div class="badge">Fee ${pct(colonyFee(s.colony, s.rep[s.colony]))} · Rank ${r}</div>
+      <div class="where"><b>${ROUTE_NAMES[ui.route]}</b></div>
+      <div class="badge">Fee ${pct(colonyFee(HOME_COLONY, rep))} · Rank ${r}</div>
       ${ui.route === 'map' ? '<button class="btn ghost" data-act="back-to-work">Close map</button>' : '<button class="btn amber" data-act="route" data-to="map">Map</button>'}
       <button class="btn ghost gear" data-act="route" data-to="settings" aria-label="Settings">☰</button>
       <div class="credits"><small>Credits</small><b class="num" data-live="credits">${fmt(s.credits)} CR</b></div>
@@ -66,8 +67,23 @@ export function actionBar(s: GameState): string {
       ${now}
       <div class="ab-next">${nextTxt}</div>
       <div class="ab-btns"><button class="btn ghost sm${ui.route === 'queue' ? ' on' : ''}" data-act="route" data-to="queue">Queue ${s.queue.length}/${s.queueSlots}</button>${btn('log', 'Log')}${cur ? '<button class="btn ghost sm" data-act="stopall">Stop</button>' : ''}</div>
+      ${exportLine(s)}
     </div>
     ${ui.panel === 'log' ? `<div class="ab-drop">${logPanel()}</div>` : ''}`;
+}
+
+/** The second line of the action bar: the export run, which flies alongside the queue (D28). */
+function exportLine(s: GameState): string {
+  const run = s.exports.run;
+  if (run) {
+    const total = EXPORT_TRIP_MS[run.base] ?? 1;
+    return `<button class="ab-ex" data-act="route" data-to="hangar"><small class="kicker">Export</small><b>${fmt(run.amount)} ${esc(getItem(run.item).name)} → ${esc(getColony(run.base).name)}</b>
+      <span class="seg"><i style="width:${Math.min(100, ((total - run.remainingMs) / total) * 100).toFixed(1)}%"></i></span><span class="dim">${duration(run.remainingMs)} left · +${fmt(run.credits)} CR</span></button>`;
+  }
+  if (shipExportBlock(s)) return '';
+  const now = Date.now();
+  const ready = EXPORT_BASES.reduce((n, b) => n + exportBoard(s, b, now).offers.filter((_, i) => exportBlockReason(s, b, i, now) === null).length, 0);
+  return `<button class="ab-ex idle" data-act="route" data-to="hangar"><small class="kicker">Export</small><b>Ship in the bay</b><span class="dim">${ready ? `${ready} order${ready > 1 ? 's' : ''} ready to send` : 'No order you can fill yet'} · Hangar</span></button>`;
 }
 
 export function sidebar(s: GameState): string {
@@ -112,23 +128,21 @@ export function have(s: GameState, id: string): string {
 const VERB: Record<ActionKind, string> = { mine: 'Mining', refine: 'Refining', craft: 'Crafting', sell: 'Selling at', assemble: 'Assembling' };
 
 function stepLabel(step: Pick<QueueStep, 'kind' | 'target' | 'colony'>): string {
-  return `${VERB[step.kind]} ${targetName(step)} · ${getColony(step.colony).shortName}`;
+  return `${VERB[step.kind]} ${targetName(step)}`;
 }
 
 export function standingPanel(s: GameState): string {
+  const rep = s.rep[HOME_COLONY];
+  const r = rankForRep(rep);
+  const p = rankProgress(rep);
+  const cells = Array.from({ length: 12 }, (_, i) => `<i${i < Math.round(p * 12) ? ' class="on"' : ''}></i>`).join('');
   return `<section class="panel">
     <div class="panel-h"><span>Colony standing</span></div>
-    ${COLONIES.map((c) => {
-      const rep = s.rep[c.id];
-      const r = rankForRep(rep);
-      const p = rankProgress(rep);
-      const cells = Array.from({ length: 12 }, (_, i) => `<i${i < Math.round(p * 12) ? ' class="on"' : ''}></i>`).join('');
-      return `<div class="stand${c.id === s.colony ? ' here' : ''}">
-        <div class="stand-h"><span>${esc(c.shortName)}</span><b class="num">Rank ${r}${r < 10 ? ` · ${Math.floor(p * 100)}%` : ' · max'}</b></div>
-        <div class="cells">${cells}</div>
-        <small>Fee ${pct(colonyFee(c.id, rep))}${r < 10 ? ` → ${pct(colonyFee(c.id, 25_000 * (r + 1) ** 2))} at next rank` : ''}</small>
-      </div>`;
-    }).join('')}
+    <div class="stand here">
+      <div class="stand-h"><span>Deepcore Colony</span><b class="num">Rank ${r}${r < 10 ? ` · ${Math.floor(p * 100)}%` : ' · max'}</b></div>
+      <div class="cells">${cells}</div>
+      <small>Fee ${pct(colonyFee(HOME_COLONY, rep))}${r < 10 ? ` → ${pct(colonyFee(HOME_COLONY, 25_000 * (r + 1) ** 2))} at next rank` : ''}</small>
+    </div>
   </section>`;
 }
 

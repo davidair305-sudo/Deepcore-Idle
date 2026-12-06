@@ -1,3 +1,4 @@
+import { EXPORT_BASES, exportBlockReason, exportBoard, exportFuel, sendExport, shipExportBlock } from '../engine/exports';
 import { BARS, CRAFTABLES, ORES, getItem, isReachable } from '../data/items';
 import type { ColonyId } from '../data/types';
 import { COLONIES, HOME_COLONY, KITS, OIL_CHAIN } from '../data/world';
@@ -186,6 +187,13 @@ export function checkIn(s: GameState, now: number, rng: Rng, log?: (r: LaunchRes
     addInputs(id);
   }
   for (const id of ['fuel', 'crudeOil', 'roughGem', 'polishedGem']) keep.add(id);
+
+  // Exports (D28): send one if the goods aren't needed and fuel for a launch stays in the tank.
+  if (!s.exports.run && !shipExportBlock(s) && countItem(s.inventory, 'fuel') - exportFuel(s) >= (s.ship.arrived ? 0 : tripFuel(s, 'abandoned')))
+    for (const base of EXPORT_BASES) {
+      const i = exportBoard(s, base, now).offers.findIndex((o, k) => !keep.has(o.item) && exportBlockReason(s, base, k, now) === null);
+      if (i >= 0 && sendExport(s, base, i, now).ok) break;
+    }
 
   const salesStep = OIL_CHAIN[s.oil.step]?.salesValue != null;
   const steps: StepInput[] = [];

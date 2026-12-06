@@ -1,5 +1,7 @@
-import type { ColonyId } from '../data/types';
 import { getItem } from '../data/items';
+import type { ColonyId } from '../data/types';
+import { getColony } from '../data/world';
+import { sendExport } from '../engine/exports';
 import { actionTimeMs, enqueue, npcRefineAll, removeStep, startAction, stopAll, targetName } from '../engine/actions';
 import { deliverContract, turnInOilStep } from '../engine/contracts';
 import { addItem, countItem } from '../engine/inventory';
@@ -8,7 +10,6 @@ import { listWare, moveWare, setWarePrice, unlistWare } from '../engine/stall';
 import type { ActionKind } from '../engine/state';
 import { duration, esc, fmt } from './format';
 import { nextGoal, type Goal } from './goals';
-import { getColony } from '../data/world';
 import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, rng, save, store, tick } from './store';
 import { ui, type CityTab, type MapSite, type Route, type TradeTab } from './uiState';
 import { coachCard, header, sidebar } from './views/common';
@@ -243,16 +244,8 @@ function closeLaunch(): void {
 }
 
 const targetNameOf = (kind: ActionKind, target: string): string => targetName({ target: kind === 'sell' ? 'stall' : target });
-const colonyName = (id: ColonyId): string => (id === 'authority' ? 'Deepcore Colony' : getColony(id).name);
-
-/** Open a goal's screen, or the map if it's at another colony (you move yourself). */
+/** Open a goal's screen. Everything happens at the main base (D28), so there's nowhere to move first. */
 function goToGoal(g: Goal): void {
-  if (g.colony && g.colony !== store.state.colony) {
-    ui.route = 'map';
-    ui.mapSite = g.colony;
-    toast(`That's at ${colonyName(g.colony)}. Tap Go here to move there first.`);
-    return;
-  }
   ui.route = g.route;
   if (g.cityTab) ui.cityTab = g.cityTab;
   if (g.hangarSlot) {
@@ -279,27 +272,12 @@ function onClick(e: MouseEvent): void {
       ui.route = d.to as Route;
       window.scrollTo(0, 0);
       break;
-    case 'enter':
-      if (!getColony(d.colony as ColonyId).open) {
-        toast('That colony opens in Phase 2.');
-        break;
-      }
-      s.colony = d.colony as ColonyId;
-      ui.mapSite = null;
-      ui.route = 'mining';
-      break;
     case 'site':
       ui.mapSite = d.site as MapSite;
       break;
     case 'back-to-work': {
-      // Go to the running action's screen. If it's at another colony, the map shows where (you move there yourself).
+      // Go to the running action's screen.
       const cur = s.queue[0];
-      if (cur && cur.colony !== s.colony) {
-        ui.route = 'map';
-        ui.mapSite = cur.colony;
-        toast(`Your shift is at ${colonyName(cur.colony)}. Tap Go here to move there.`);
-        break;
-      }
       ui.mapSite = null;
       ui.route = cur ? ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'stall', assemble: 'crafting' } as const)[cur.kind] : 'mining';
       break;
@@ -441,6 +419,16 @@ function onClick(e: MouseEvent): void {
       ui.route = 'crafting';
       requestAnimationFrame(() => document.getElementById('ship-assembly')?.scrollIntoView({ block: 'start' }));
       break;
+    case 'send-export': {
+      const base = d.base as ColonyId;
+      const r = sendExport(s, base, Number(d.i), Date.now());
+      if (r.ok) {
+        addLog(`Export sent to ${getColony(base).name}. Back in ${duration(s.exports.run!.remainingMs)}.`, 'info');
+        toast('Export on its way. Your queue keeps running.');
+        save();
+      } else toast(r.reason);
+      break;
+    }
     case 'pay-repairs': {
       const r = payRepairs(s);
       toast(r.ok ? 'Repairs paid. Ready to fly.' : r.reason);
@@ -528,7 +516,7 @@ function onClick(e: MouseEvent): void {
       break;
     case 'goto-mission':
       ui.cityTab = 'mission';
-      goToGoal({ title: '', detail: '', progress: null, route: 'city', cityTab: 'mission', colony: 'authority', go: '' });
+      goToGoal({ title: '', detail: '', progress: null, route: 'city', cityTab: 'mission', go: '' });
       break;
     case 'dev-ship': {
       if (!ui.preview) break;

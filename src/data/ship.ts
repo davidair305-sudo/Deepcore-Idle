@@ -51,7 +51,7 @@ export interface TierDef {
 export const TIERS: Record<Tier, { -readonly [K in keyof TierDef]: TierDef[K] }> = {
   basic: { id: 'basic', name: 'Basic', craftingLevel: 10, fee: 2_500, homeRank: 0, minutes: 10, qualityBonus: 0 },
   improved: { id: 'improved', name: 'Improved', craftingLevel: 25, fee: 50_000, homeRank: 4, minutes: 30, qualityBonus: 12 },
-  advanced: { id: 'advanced', name: 'Advanced', craftingLevel: 45, fee: 250_000, homeRank: 7, minutes: 60, qualityBonus: 25, phase2: true },
+  advanced: { id: 'advanced', name: 'Advanced', craftingLevel: 45, fee: 250_000, homeRank: 7, minutes: 60, qualityBonus: 25 },
 };
 export const TIER_ORDER: readonly Tier[] = ['basic', 'improved', 'advanced'];
 
@@ -70,14 +70,12 @@ export const PART_RECIPES: Record<PartSlot, Record<Tier, Recipe>> = {
   },
   cockpit: {
     basic: { steel: 6, polishedGem: 2 },
-    // D27: Deepcore-only materials in v0.1 (was 10 life support modules + 10 steel plating).
-    improved: { powerCoreCell: 5, steelPlating: 10, polishedGem: 4 },
+    improved: { lifeSupportModule: 10, steelPlating: 10 },
     advanced: { lifeSupportModule: 15, navCircuit: 5 },
   },
   landingGear: {
     basic: { steel: 12, bronze: 4 },
-    // D27: Deepcore-only materials in v0.1 (was 10 ferro-titanium + 10 steel plating).
-    improved: { cobaltSteel: 12, steelPlating: 8 },
+    improved: { ferroTitanium: 10, steelPlating: 10 },
     advanced: { gravsteel: 10, ferroTitanium: 10 },
   },
   nose: {

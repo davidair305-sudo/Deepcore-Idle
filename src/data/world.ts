@@ -7,49 +7,52 @@ export const SKILLS: readonly { id: SkillId; name: string }[] = [
   { id: 'trading', name: 'Trading' },
 ];
 
-// GDD "Colonies, reputation and fees". Demand multipliers match the v9 prototype.
+// Decision D28: one colony (Deepcore Colony, the whole asteroid) with one
+// reputation and one fee. Its three **bases**: the main base, where every
+// action happens, and two export destinations with their own demand.
+// (Ids keep their original names so saves stay valid.)
 export const COLONIES: readonly Colony[] = [
   {
     id: 'authority',
-    name: 'Deepcore Colony',
-    shortName: 'Deepcore Colony',
-    ores: ['copper', 'tin', 'iron', 'nickel', 'cobalt', 'crudeOil'],
-    bars: ['bronze', 'steel', 'cobaltSteel', 'fuel'],
+    name: 'Deepcore Base',
+    shortName: 'Deepcore Base',
+    ores: ['copper', 'tin', 'iron', 'nickel', 'crudeOil', 'cobalt', 'silicate', 'ferrocite', 'titanium', 'gravium', 'cryolite', 'palladium', 'nullstone'],
+    bars: ['bronze', 'fuel', 'steel', 'cobaltSteel', 'ferroTitanium', 'gravsteel'],
     startingFee: 0.6,
     hasBroker: true,
     demand: { bar: 0.9 },
-    note: 'Home colony. The only place with a broker.',
+    note: 'The main base: mines, refinery, workshop, City Center, Trade ring and the Hangar. The only base with a broker.',
     open: true,
   },
   {
     id: 'union',
-    name: "Miners' Union Deepshafts",
+    name: "Miners' Union Base",
     shortName: "Miners' Union",
-    ores: ['cobalt', 'silicate', 'ferrocite', 'titanium', 'gravium'],
-    bars: ['cobaltSteel', 'ferroTitanium'],
-    startingFee: 0.75,
+    ores: [],
+    bars: [],
+    startingFee: 0.6,
     hasBroker: false,
     demand: { ore: 0.95, bar: 1.1, part: 1.15 },
-    note: 'Pays 10% more for bars and 15% more for ship parts.',
+    note: 'Export destination. Pays 10% more for bars and 15% more for ship parts.',
     open: false,
   },
   {
     id: 'corporate',
-    name: 'Corporate Claim',
-    shortName: 'Corporate Claim',
-    ores: ['gravium', 'cryolite', 'palladium', 'nullstone'],
-    bars: ['ferroTitanium', 'gravsteel'],
-    startingFee: 0.85,
+    name: 'Corporate Base',
+    shortName: 'Corporate Base',
+    ores: [],
+    bars: [],
+    startingFee: 0.6,
     hasBroker: false,
     demand: { ore: 1.05, gem: 1.3, jewelry: 1.3 },
-    note: 'Pays 30% more for gems and jewelry and 5% more for ore.',
+    note: 'Export destination. Pays 30% more for gems and jewelry and 5% more for ore.',
     open: false,
   },
 ];
 
 export const HOME_COLONY: ColonyId = 'authority';
 
-/** Ores you can mine somewhere open in this release. */
+/** Ores you can mine (all at the main base). */
 export const OPEN_ORES: ReadonlySet<string> = new Set(COLONIES.filter((c) => c.open).flatMap((c) => c.ores));
 
 export function getColony(id: ColonyId): Colony {

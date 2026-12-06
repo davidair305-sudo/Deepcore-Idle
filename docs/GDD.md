@@ -15,17 +15,17 @@ Deepcore is a single-player browser idle game: you start as a miner on a far-sec
 
 **Scope**
 
-- **Phase 1 (v0.1, this release):** the colony loop (Mining, Refining, Crafting, Trading), quality, reputation, contracts, the queue, and building a ship that launches off the asteroid. Arriving at the abandoned colony ends Phase 1 with a "Phase 2 is coming" screen; the save carries on.
-- **Phase 2:** ship customization and interior, travel routes, Piloting, travel events, new asteroids and worlds, export contracts, a robot crew member, and a crafting menu built for many more items. See the roadmap.
+- **Phase 1 (v0.1, this release):** the colony loop (Mining, Refining, Crafting, Trading), quality, reputation, contracts, the queue, export runs to the other bases, and building a ship that launches off the asteroid. Arriving at the abandoned colony ends Phase 1 with a "Phase 2 is coming" screen; the save carries on.
+- **Phase 2:** other asteroids (the better your ship, the further it goes), ship customization and interior, travel routes, Piloting, travel events, a robot crew member, and a crafting menu built for many more items. See the roadmap.
 
 **Look and feel** come from the [mood board](https://claude.ai/artifact/RGDFRU2vuGAdGyoLCfPCyj): gritty industrial, retro pixel art, command-deck UI. Twelve colours, no exceptions (Void #07090D, Hull #121821, Steel #1E2733, Gunmetal #2F3B4A, Plate #5B6B7C, Bone #E6E0D2, Rust #A9532C, Copper #D9793F, Amber #F2A93B, HUD Cyan #4FD1E8, Signal Red #E0453A, Molten #FFD66B); Silkscreen for headings, VT323 for numbers, Chakra Petch for text; cut corners, no rounded cards. Deepcore is a working title.
 
-## Screen structure (D22, D24)
+## Screen structure (D22, D28)
 
-- **Header:** DEEPCORE, "You are here" (colony › screen), the colony's fee and your rank there, Map, Settings, credits.
-- **Action bar** under the header: what's running with live progress, level, momentum, amount made and time left; what's next in the queue; **Queue** (opens the Shift planner), **Log** (drop-down) and **Stop**. Red when idle.
+- **Header:** DEEPCORE, the screen's name, the colony fee and your rank, Map, Settings, credits. There's no location: you're always at the main base (D28).
+- **Action bar** under the header: what's running with live progress, level, momentum, amount made and time left; what's next in the queue; **Queue** (opens the Shift planner), **Log** (drop-down) and **Stop**. Red when idle. A second line shows the **export run** in flight, or that the ship is in the bay with orders ready.
 - **Menu:** navigation only. Skills (Mining, Refining, Crafting, Trading) and Colony (City Center, Trade ring, Inventory, Hangar). Tapping a skill opens its page.
-- **Screen:** each skill page shows every action for that skill **at the colony you're in**, as cards, first on the page. The map is the home page. You move only on the map ("Go here"); goals and Back to work send you to the map rather than moving you.
+- **Screen:** each skill page shows every action for that skill as cards, first on the page. The map shows the bases and what each one is for; it doesn't move you.
 - **Return screen** after time away, **launch overlay** for flights, and **Settings** (saves, preferences) sit on top of this.
 
 ## Core loop and skills
@@ -59,19 +59,22 @@ Every mined, refined or crafted item has a **quality from 1 to 100**; inventory 
 
 ## Colonies, map and reputation
 
-**In v0.1 only Deepcore Colony is open (D27).** The Miners' Union and Corporate Claim show on the map as Phase 2; their ores and everything made from them (Ferro-Titanium, Gravsteel, life support, engine coil, nav circuit, gravsteel circlet) are content for Phase 2 asteroids. The tables below keep them for that.
+**One colony, three bases (D28).** The whole asteroid is **Deepcore Colony**, with one reputation and one fee. Its three **bases**:
 
-The **asteroid map** (D15) shows one asteroid: **Deepcore Colony** (home), the **Miners' Union Deepshafts**, the **Corporate Claim**, the **oil fields** (open with the oil depot) and the **abandoned colony** on a small rock off the night side (needs a ship; the first Phase 2 destination). Each colony site has a side panel: fee, standing, what you can do there.
+- **Deepcore Base** (the main base): where everything happens. Every ore and bar on the asteroid, the Workshop, the Trade ring (stall and broker), City Center and the hangar.
+- **Miners' Union Base** and **Corporate Base**: export destinations. They post export orders and pay above market; you don't work there.
 
-| Colony | Ores | Bars refined there | Starting fee | Local demand |
-| --- | --- | --- | --- | --- |
-| Deepcore Colony Authority (home) | Copper, Tin, Iron, Nickel, Cobalt, Crude oil* | Bronze, Steel, Cobalt Steel, Ship fuel* | 60% | Only colony with a broker; bars ×0.9 |
-| Miners' Union Deepshafts | Cobalt, Silicate, Ferrocite, Titanium, Gravium | Cobalt Steel, Ferro-Titanium | 75% | Ore ×0.95, bars ×1.1, ship parts ×1.15 |
-| Corporate Claim | Gravium, Cryolite, Palladium, Nullstone | Ferro-Titanium, Gravsteel | 85% | Ore ×1.05, gems and jewelry ×1.3 |
+The **asteroid map** (D15) shows the three bases, the **oil fields** (open with the oil depot) and the **abandoned colony** on a small rock off the night side (needs a ship). **Other asteroids**, with new ores and materials, are Phase 2: a reason to build a better ship.
+
+| Base | Role | Pays extra for |
+| --- | --- | --- |
+| Deepcore Base (main) | Mining (all 13 ores, crude oil* included), refining (all 6 bars, ship fuel* included), crafting, trading, missions, hangar. Starting fee 60% | Only base with a broker; bars ×0.9 at the stall |
+| Miners' Union Base | Export orders, 1.5 h round trip | Bars ×1.1, ship parts ×1.15 |
+| Corporate Base | Export orders, 3 h round trip | Ore ×1.05, gems and jewelry ×1.3 |
 
 \* Once the oil depot is open.
 
-**Reputation ranks** are tracked per colony: rank n needs 25,000 × n² reputation there (rank 10 = 2.5M). The fee falls in even steps from the starting fee to 10% at rank 10. Rank 4 opens that colony's kit trader; home ranks 4 and 7 open Improved and Advanced ship parts.
+**Reputation** is one number for the whole colony: rank n needs 25,000 × n² (rank 10 = 2.5M). The fee falls in even steps from 60% to 10% at rank 10. Rank 4 opens the kit trader; home ranks 4 and 7 open Improved and Advanced ship parts.
 
 **Earning reputation**
 
@@ -79,6 +82,7 @@ The **asteroid map** (D15) shows one asteroid: **Deepcore Colony** (home), the *
 - **Stall sales:** 20% of the item's value (not your price) as reputation there.
 - **Broker** (home only): 60% of value in credits, 20% as home reputation.
 - **Contracts:** repeatable contracts pay 80% of value as reputation; the oil depot chain pays 10k–40k per step.
+- **Export runs:** 80% of value as reputation when the ship is back.
 - Inspector visits (random event): +150.
 
 **Prestige reward (D7, D11):** home rank 10 **and** the oil depot chain done award a **government vessel** (hull, engines, cockpit, landing gear, nose and wings at Improved tier, quality 50, where better than yours: about 50% arrival odds) and a **work robot** (+25% speed on every action).
@@ -95,6 +99,7 @@ There's **no market buying** in v0.1 (D3): every good is self-made, so reputatio
 | Broker | 60% of value | 20%, to home | Instant | Trade ring, home only |
 | Present | 20% of value | 80% of value | Instant | City Center, any colony |
 | Contracts | 130% of value | 80% of value | When filled | City Center task board |
+| Export runs | 150% of value × the base's demand | 80% of value | 1.5–3 h flight, alongside the queue | Hangar |
 
 **The stall (D14)**
 
@@ -131,23 +136,34 @@ City Center (mood board) has three desks:
   | 4. Open for business | Sell 25,000 credits of self-made goods at your stall (sales during this step count) | Depot token |
   | 5. Hand in the token | The depot token | 40,000 rep, **oil depot + oil fields** |
 
-- **Task board:** each colony posts 3 repeatable contracts every 8 hours (300 ore or 100 bars of things you can already make there); the board stays fixed for its window. Reward 130% of value in credits plus 80% as reputation.
+- **Task board:** 3 repeatable contracts every 8 hours (300 ore or 100 bars of things you can already make); the board stays fixed for its window. Reward 130% of value in credits plus 80% as reputation.
 - **Present ore:** donating, presented to the colony government.
-- **Your standing:** each colony's rank and fee.
+- **Your standing:** the colony rank and fee.
 
 ## The queue and the Shift planner (D13, D23, PLAN.md 3a)
 
 - Actions are start/stop. Queued steps can have a **time limit**; a mining step needs one when steps follow it, since mining never runs out. Refining, crafting and selling also end when inputs or wares run out.
 - **Slots:** 1 at the start; the **Shift Scheduler** adds a 2nd and the **Nav Computer** a 3rd (both built in Ship assembly).
+- **Export runs** are the secondary action: they fly alongside the queue and never take a slot (D28).
 - The **Shift planner** (Queue button) shows each slot with its own time limit, reorder and remove, and a forecast per step (start → end, expected output and quality, inputs used) with warnings ("runs out of Tin at 08:39", "won't run: needs Crafting 10") and the plan's finish time. The forecast uses average rolls.
 
 ## The starship (summary; full spec in `docs/SHIP.md`)
 
 - **9 exterior parts:** hull, engines, cockpit, landing gear (needed to launch), nose, wings (also count toward odds), mining rig (up to +15% mining speed), paint (up to −50% repair bills), lights (turn up to 60% of crashes into turn-backs). Plus 2 systems: Shift Scheduler and Nav Computer. Interior comes later.
-- **Building:** Ship assembly in the Workshop, at Deepcore Colony, once the hangar is open. Three tiers: **Basic** (Crafting 10, 2,500 cr, scrap-metal builds straight from bronze and steel bars), **Improved** (Crafting 25, home rank 4, 50,000 cr, +12 quality) and **Advanced** (Crafting 45, home rank 7, 250,000 cr, +25 quality; **Phase 2**, since it needs other asteroids' materials). Assembly is a Crafting action that rolls quality from the inputs.
-- **Fuel:** mine **crude oil** at Deepcore Colony (Mining 10, after the oil depot), refine 2 oil → 1 **ship fuel** (Refining 10). Fuel per trip: leaving the asteroid 200, a belt hop 20 (Phase 2), × (1.3 − 0.6 × engine quality %).
+- **Building:** Ship assembly in the Workshop, once the hangar is open. Three tiers: **Basic** (Crafting 10, 2,500 cr, scrap-metal builds straight from bronze and steel bars), **Improved** (Crafting 25, home rank 4, 50,000 cr, +12 quality) and **Advanced** (Crafting 45, home rank 7, 250,000 cr, +25 quality). Assembly is a Crafting action that rolls quality from the inputs.
+- **Fuel:** mine **crude oil** (Mining 10, after the oil depot), refine 2 oil → 1 **ship fuel** (Refining 10). Fuel per trip: leaving the asteroid 200, an export run 20, × (1.3 − 0.6 × engine quality %).
 - **Launching** (Hangar flight deck): arrival chance = ship rating (weighted quality of the six flight parts) ÷ trip danger, from 5% to 95%. One roll; fuel always spent. Failures: 75% turn back, 15% encounter (salvage, ore cache, debris, pirates), 10% crash. A crash shows **"Ooopsie, we crashed. Damage report"**: flight parts lose 3–10 quality (landing gear softens it) and a repair bill (10% of each part's fee, cut by paint) must be paid before launching again.
 - **Arriving** at the abandoned colony shows the **Phase 2 screen**; the save is kept.
+
+## Export runs (D28)
+
+The secondary action: it runs alongside the queue without a slot and finishes offline.
+
+- **Orders:** the Miners' Union Base and the Corporate Base each post 3 orders every 8 hours, for things you can already make, of the kinds that base pays extra for (Union: bars and ship parts; Corporate: ore, gems, jewelry). Sizes: 300 ore, 80 bars, 25 parts, 8 gems or jewelry.
+- **Needs:** a ship with hull, engines and cockpit installed (no landing gear: it docks), no repairs due, the goods, and belt-hop fuel (20 × the engine factor). One run at a time.
+- **Flight:** Miners' Union 1.5 h, Corporate 3 h, round trip. Always safe in v0.1. You can't launch off the asteroid while the ship is out.
+- **Pay:** when the ship is back: 150% of the goods' value × the base's demand in credits, plus 80% of value as reputation.
+- **Where:** the Hangar's Export runs panel; the action bar's second line shows the run.
 
 ## Idle systems and the return screen
 
@@ -232,7 +248,7 @@ Rough gem: value 40 (from mining).
 ## Roadmap
 
 1. **The Colony (v0.1):** everything above.
-2. **First Flight:** travel routes and odds by destination, Piloting, events in transit, the abandoned colony and new asteroids, export contracts flown by the Nav Computer's AI pilot, the ship interior, deeper ship customization, a buyable robot crew member who travels with you, and a Workshop built for many items (categories, filters, search).
+2. **First Flight:** travel routes and odds by destination, Piloting, events in transit, the abandoned colony and new asteroids, the ship interior, deeper ship customization, a buyable robot crew member who travels with you, and a Workshop built for many items (categories, filters, search).
 3. **Three paths:** trader empire (inward to the rich center), explorer (outward past the belt, survival tools), fighter (bounties, monster hunts, conquering asteroids); weapons and armor to craft.
 4. **War events:** opt-in wars between advanced races; a combat score unlocks the hidden General skill.
 
