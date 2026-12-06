@@ -38,6 +38,8 @@ export const store = {
   lastBackup: 0,
   /** A message for the player about loading (e.g. restored from backup). */
   notice: '' as string,
+  /** Set when the government vessel is awarded, so the screen can celebrate it. */
+  prestigeJustAwarded: false,
 };
 
 export function addLog(text: string, tone: LogEntry['tone'] = 'info', at = Date.now()): void {
@@ -70,6 +72,7 @@ export function logEvents(events: GameEvent[]): void {
   if (gems) addLog(`Found ${gems} rough gem${gems > 1 ? 's' : ''}`, 'good');
   for (const e of events) {
     if (e.type === 'gem') continue;
+    if (e.type === 'prestige') store.prestigeJustAwarded = true;
     const d = describeEvent(e);
     addLog(d.text, d.tone);
   }

@@ -435,3 +435,49 @@ body.rs-open { overflow: hidden; }
   .rs-actions { grid-template-columns: 1fr; }
   .gear { order: 2; }
 }
+
+/* ================= S7: hangar and launching ================= */
+.hangargrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunmetal); min-height: 72px; display: flex; flex-direction: column; gap: 2px; color: var(--bone); }
+.partslot.done { border-top-color: var(--cyan); }
+.partslot.on { border-top-color: var(--amber); background: var(--steel); box-shadow: inset 0 0 0 1px var(--amber); }
+.partslot em { font-style: normal; font-size: 12px; color: var(--plate); }
+.qbar { display: block; height: 4px; background: var(--void); margin-top: 4px; }
+.qbar b { display: block; height: 100%; background: var(--cyan); }
+.slotpanel { border-top-color: var(--amber); display: flex; flex-direction: column; gap: 8px; }
+.tiercard { background: var(--void); border-left: 3px solid var(--gunmetal); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.tiercard.cur { border-left-color: var(--cyan); }
+.tiercard p { margin: 0; font-size: 14px; }
+.tier-h { display: flex; justify-content: space-between; align-items: baseline; }
+.tier-h .pix { font-size: 14px; color: var(--amber); }
+.tier-h .num { color: var(--cyan); }
+.launchpanel { margin-top: 18px; border-top-color: var(--amber); display: flex; flex-direction: column; gap: 10px; }
+.launchpanel .duo .stat b { font-size: 34px; }
+.trips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.trip { background: var(--void); padding: 10px 12px; border-left: 3px solid var(--amber); display: flex; flex-direction: column; gap: 2px; }
+.trip b { font-weight: 600; }
+.trip.locked { border-left-color: var(--gunmetal); color: var(--plate); }
+.repair { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: var(--void); padding: 8px 12px; border-left: 3px solid var(--red); }
+.launch-btn { min-height: 56px; font-size: 14px; }
+
+/* Launch overlay (shares the return screen's frame). */
+.lp-panel { padding: 0; overflow: hidden; gap: 0; }
+.lp-scene { aspect-ratio: 200 / 60; background: var(--void); border-bottom: 1px solid var(--gunmetal); }
+.lp-scene.rolling .scene-svg { animation: lpShake 0.18s steps(2) infinite; }
+.lp-body { padding: 22px clamp(16px, 4vw, 36px) 24px; display: flex; flex-direction: column; gap: 12px; }
+.lp-sub { font-size: 16px; letter-spacing: 0.3em; color: var(--red); text-transform: uppercase; margin: -4px 0 0; }
+.red-k { color: var(--red); }
+.lp-roll { height: 12px; background: var(--void); border: 1px solid var(--gunmetal); overflow: hidden; }
+.lp-roll i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--amber) 0 8px, transparent 8px 11px); animation: lpRoll 1.7s ease-in forwards; }
+.phase2 .rs-title { color: var(--molten); }
+@keyframes lpShake { 0% { transform: translate(0, 0); } 100% { transform: translate(1px, -1px); } }
+@keyframes lpRoll { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .lp-scene.rolling .scene-svg, .lp-roll i { animation: none; }
+}
+@media (max-width: 1100px) {
+  .hangargrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .trips { grid-template-columns: 1fr; }
+}

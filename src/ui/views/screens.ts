@@ -63,9 +63,9 @@ function sitePanel(s: GameState, id: MapSite): string {
   const st = siteState(s, id);
   if (id === 'oil')
     return `<small class="kicker">Deepcore Colony</small><h2 class="site-h">Oil fields</h2><span class="tag ${st === 'open' ? 'cyan' : 'grey'}">${st === 'open' ? 'Open' : 'Locked'}</span>
-      <p>The only oil on the asteroid. ${s.oil.oilDepot ? 'Your depot is built. Extracting oil and refining fuel arrive with the ship build.' : 'The Authority opens it when you finish the <b>oil depot</b> mission at City Center.'}</p>`;
+      <p>The only oil on the asteroid. ${s.oil.oilDepot ? 'Your depot is pumping: mine <b>crude oil</b> in Deepcore Colony’s Mining quarter, then refine it into ship fuel.' : 'The Authority opens it when you finish the <b>oil depot</b> mission at City Center.'}</p>`;
   if (id === 'abandoned')
-    return `<small class="kicker">Off the asteroid</small><h2 class="site-h">Abandoned colony</h2><span class="tag grey">Needs a ship</span>
+    return `<small class="kicker">Off the asteroid</small><h2 class="site-h">Abandoned colony</h2>${s.ship.arrived ? '<span class="tag cyan">Visited · Phase 2</span>' : '<span class="tag grey">Needs a ship</span>'}
       <p>An empty claim on a small rock past the night side: no fees, no rules, no one to ask. You'll need a ship that can launch, and some luck, to get there. Your first destination once you leave the asteroid.</p>`;
   const c = getColony(id);
   const rep = s.rep[id];
@@ -419,30 +419,4 @@ export function inventoryScreen(s: GameState): string {
   return `${banner('Cargo // Storage', 'Inventory', ['Hold value', `${fmt(total)} CR`])}
     <p class="note">Tap an item to see its quality stacks. Kits: ${kits}.</p>
     <div class="invgrid">${body}</div>`;
-}
-
-// ---------- Hangar (mood board "Hangar"; building arrives in S7) ----------
-
-const SHIP_PARTS: [string, string][] = [
-  ['Hull', 'Standard Hauler'],
-  ['Nose', 'Needle'],
-  ['Cockpit', 'Bubble Canopy'],
-  ['Wings', 'Delta'],
-  ['Engines', 'Twin Burners'],
-  ['Mining rig', 'Drill Pods'],
-  ['Paint', 'Factory Grey'],
-  ['Lights', 'Dark Running'],
-];
-
-export function hangarScreen(s: GameState): string {
-  const open = s.oil.hangar;
-  return `${banner(`Deepcore Colony // Bay 02`, open ? 'Starter hauler' : 'Hangar', undefined)}
-    <div class="tabs"><span class="tab on">Exterior</span><span class="tab dis">Interior · later</span></div>
-    <div class="scene-box">${hangarScene(open)}</div>
-    ${
-      open
-        ? `<div class="partslots">${SHIP_PARTS.map(([slot, name], i) => `<div class="partslot${i === 0 ? ' on' : ''}"><small>${slot}</small><span>${name}</span></div>`).join('')}</div>
-           <p class="note">Your starter hauler sits on the pad. Building and fitting parts, which affect your ship's performance and launch odds, arrives in a coming update.</p>`
-        : `<p class="note">The Authority opens a hangar bay to you after <b>oil depot step 2: Bronze for the scaffold</b> (City Center → Mission desk).</p>`
-    }`;
 }

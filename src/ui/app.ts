@@ -8,15 +8,17 @@ import { listWare, moveWare, setWarePrice, unlistWare } from '../engine/stall';
 import type { ActionKind } from '../engine/state';
 import { duration, esc, fmt } from './format';
 import { nextGoal } from './goals';
-import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, save, store, tick } from './store';
+import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, rng, save, store, tick } from './store';
 import { ui, type CityTab, type MapSite, type Route, type TradeTab } from './uiState';
 import { coachCard, header, rightColumn, sidebar } from './views/common';
 import { returnScreen } from './views/returnScreen';
+import { hangarScreen } from './views/hangar';
+import { resultView, rollingView } from './views/launch';
+import { launch, launchBlockReason, payRepairs, type LaunchResult } from '../engine/ship';
 import { settingsScreen } from './views/settings';
 import {
   cityScreen,
   craftingScreen,
-  hangarScreen,
   inventoryScreen,
   mapScreen,
   miningScreen,
@@ -172,6 +174,47 @@ function closeReturnScreen(): void {
   document.body.classList.remove('rs-open');
 }
 
+// ---------- Launch overlay ----------
+// The roll is decided the moment you launch (fuel spent, outcome applied and
+// saved); the travel scene just plays for a moment before the result shows.
+
+let lpEl: HTMLElement | null = null;
+let lpResult: LaunchResult | null = null;
+let lpTimer = 0;
+
+function renderLaunch(rolling: boolean): void {
+  if (!lpEl || !lpResult) return;
+  lpEl.innerHTML = `<div class="rs" role="dialog" aria-modal="true"><div class="rs-panel lp-panel">${
+    rolling ? rollingView(lpResult.chance) : resultView(store.state, lpResult)
+  }</div></div>`;
+}
+
+function doLaunch(): void {
+  const r = launch(store.state, 'abandoned', rng);
+  if ('error' in r) return toast(r.error);
+  lpResult = r;
+  const text =
+    r.outcome === 'arrived' ? 'Launch: arrived at the abandoned colony!' : r.outcome === 'crash' ? `Launch: crashed. Repairs ${fmt(r.repairBill)} cr` : r.outcome === 'encounter' ? `Launch: ${r.encounter?.text ?? 'encounter'}` : 'Launch: turned back';
+  addLog(text, r.outcome === 'arrived' || r.encounter?.good ? 'good' : 'bad');
+  save();
+  if (!lpEl) {
+    lpEl = document.createElement('div');
+    document.body.appendChild(lpEl);
+    document.body.classList.add('rs-open');
+  }
+  renderLaunch(!reduceMotion());
+  clearTimeout(lpTimer);
+  if (!reduceMotion()) lpTimer = window.setTimeout(() => renderLaunch(false), 1800);
+}
+
+function closeLaunch(): void {
+  clearTimeout(lpTimer);
+  lpEl?.remove();
+  lpEl = null;
+  lpResult = null;
+  document.body.classList.remove('rs-open');
+}
+
 function stepInput(kind: ActionKind, target: string) {
   return { kind, target, durationMs: ui.queueHours > 0 ? ui.queueHours * 3_600_000 : null };
 }
@@ -289,6 +332,8 @@ function onClick(e: MouseEvent): void {
       const g = nextGoal(s);
       ui.route = g.route;
       if (g.cityTab) ui.cityTab = g.cityTab;
+      if (g.hangarSlot) ui.hangarSlot = g.hangarSlot;
+      if (g.route === 'mining' || g.route === 'refining') s.colony = 'authority';
       break;
     }
     case 'hide-tips':
@@ -307,9 +352,43 @@ function onClick(e: MouseEvent): void {
         const g = nextGoal(s);
         ui.route = g.route;
         if (g.cityTab) ui.cityTab = g.cityTab;
+        if (g.hangarSlot) ui.hangarSlot = g.hangarSlot;
       } else if (d.act === 'rs-change') ui.route = 'map';
       break;
     }
+    // ----- Hangar and launching -----
+    case 'hangar-slot':
+      ui.hangarSlot = d.slot!;
+      break;
+    case 'pay-repairs': {
+      const r = payRepairs(s);
+      toast(r.ok ? 'Repairs paid. Ready to fly.' : r.reason);
+      break;
+    }
+    case 'launch':
+      doLaunch();
+      break;
+    case 'launch-pay': {
+      const r = payRepairs(s);
+      if (!r.ok) return toast(r.reason);
+      toast('Repairs paid. Ready to fly.');
+      save();
+      renderLaunch(false);
+      render();
+      return;
+    }
+    case 'launch-again':
+      closeLaunch();
+      if (launchBlockReason(s, 'abandoned')) {
+        toast(launchBlockReason(s, 'abandoned')!);
+        break;
+      }
+      doLaunch();
+      break;
+    case 'launch-close':
+      closeLaunch();
+      ui.route = s.ship.arrived && !s.queue.length ? 'map' : 'hangar';
+      break;
     // ----- Settings -----
     case 'export-show':
       ui.exportText = exportCode();
@@ -429,6 +508,10 @@ export function start(container: HTMLElement): void {
       showReturnScreen();
       notable = true;
     } else notable = tick(dt);
+    if (store.prestigeJustAwarded) {
+      store.prestigeJustAwarded = false;
+      toast('The Authority awards you a government vessel and a work robot! Check the hangar.');
+    }
     sinceRender += dt;
     const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLSelectElement || document.activeElement instanceof HTMLTextAreaElement;
     if ((notable || sinceRender > 1000) && !interacting && !typing) {

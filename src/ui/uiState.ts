@@ -12,6 +12,8 @@ export const ui = {
   tradeTab: 'stall' as TradeTab,
   /** Site highlighted in the map's side panel (defaults to where you are). */
   mapSite: null as MapSite | null,
+  /** Part or system selected in the hangar. */
+  hangarSlot: 'hull' as string,
   /** Item picked in the stall's inventory grid. */
   stallItem: null as string | null,
   /** Time limit (hours) for the next step added to the queue; 0 = until stopped. */

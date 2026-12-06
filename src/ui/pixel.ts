@@ -419,3 +419,39 @@ export function asteroidScene(): string {
   }
   return p.svg('scene-svg', false);
 }
+
+// ---------- Launch (mood board "Travel roll") ----------
+
+/** The ship streaking through stars; `crash` adds smoke and sparks, `arrived` adds the abandoned rock. */
+export function travelScene(variant: 'roll' | 'crash' | 'arrived' | 'back'): string {
+  const p = new Px(200, 60);
+  p.rect(0, 0, 200, 60, P.void);
+  const r = seededRng(variant === 'crash' ? 4 : 17);
+  for (let i = 0; i < 46; i++) {
+    const y = Math.floor(r() * 60);
+    const x = Math.floor(r() * 200);
+    const len = 3 + Math.floor(r() * 14);
+    const c = r() > 0.7 ? P.cyan : r() > 0.4 ? P.plate : P.gunmetal;
+    p.rect(x, y, len, 1, c);
+  }
+  if (variant === 'arrived') {
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 34; x++) {
+      const dx = (x - 17) / 17;
+      const dy = (y - 15) / 15;
+      if (dx * dx + dy * dy < 1) p.px(158 + x, 15 + y, r() > 0.6 ? P.rock2 : r() > 0.3 ? P.rock1 : P.rock3);
+    }
+    p.rect(170, 22, 6, 4, P.gunmetal);
+    p.px(172, 21, P.amber);
+  }
+  const ship = new Px(30, 11);
+  drawShip(ship, 0, 0);
+  const sx = variant === 'arrived' ? 96 : variant === 'back' ? 120 : 70;
+  p.blit(ship, sx, 19, 2);
+  // Exhaust.
+  for (let i = 0; i < 22; i++) p.rect(sx - 4 - i * 2, 28 + Math.floor(r() * 5), 2, 1, i < 6 ? P.molten : i < 12 ? P.amber : P.copper);
+  if (variant === 'crash') {
+    for (let i = 0; i < 40; i++) p.rect(sx + 10 + r() * 40, 10 + r() * 30, 2, 2, r() > 0.5 ? P.gunmetal : P.plate);
+    for (let i = 0; i < 16; i++) p.px(sx + 20 + r() * 30, 18 + r() * 20, r() > 0.5 ? P.red : P.molten);
+  }
+  return p.svg('scene-svg');
+}

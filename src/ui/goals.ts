@@ -5,6 +5,8 @@ import { currentOilStep, oilBlockReason } from '../engine/contracts';
 import { countItem } from '../engine/inventory';
 import { MAX_RANK, rankForRep, rankProgress } from '../engine/reputation';
 import type { GameState } from '../engine/state';
+import { LAUNCH_PARTS, PARTS } from '../data/ship';
+import { arrivalChance, missingRequired, tripFuel } from '../engine/ship';
 import { levelProgress, xpForLevel } from '../engine/xp';
 import { fmt } from './format';
 import type { CityTab, Route } from './uiState';
@@ -19,6 +21,8 @@ export interface Goal {
   progress: number | null;
   route: Route;
   cityTab?: CityTab;
+  /** Hangar slot to open. */
+  hangarSlot?: string;
   go: string;
 }
 
@@ -36,6 +40,17 @@ export function nextGoal(s: GameState): Goal {
   // Very first visit.
   if (s.xp.mining === 0 && s.queue.length === 0 && Object.keys(s.inventory).length === 0)
     return { title: 'Start your first shift', detail: 'Open the Mining quarter and start mining copper. It keeps going while you’re away.', progress: null, route: 'mining', go: 'Go mine' };
+
+  // The Shift Scheduler is worth building as soon as the hangar opens: it doubles the queue.
+  if (s.oil.hangar && !s.ship.systems.includes('shiftScheduler') && level(s, 'crafting') >= 10)
+    return {
+      title: 'Build the Shift Scheduler',
+      detail: 'Your first hangar install: a second queue slot, so you can mine and then refine while you’re away.',
+      progress: null,
+      route: 'hangar',
+      hangarSlot: 'shiftScheduler',
+      go: 'Hangar',
+    };
 
   const step = currentOilStep(s);
   const n = s.oil.step + 1;
@@ -80,6 +95,43 @@ export function nextGoal(s: GameState): Goal {
         route: 'stall',
         go: 'Open stall',
       };
+  }
+
+  // After the oil depot: the ship.
+  if (!s.ship.arrived) {
+    const missing = missingRequired(s);
+    if (missing.length || !s.ship.parts.nose || !s.ship.parts.wings) {
+      const launchParts = LAUNCH_PARTS.length;
+      const built = LAUNCH_PARTS.filter((p) => s.ship.parts[p]).length;
+      const next = [...missing, ...(['nose', 'wings'] as const).filter((p) => !s.ship.parts[p])][0]!;
+      return {
+        title: `Build your ship: ${built} of ${launchParts} launch parts`,
+        detail: `Next: the ${PARTS.find((p) => p.id === next)!.name.toLowerCase()}. Basic parts are scrap-metal builds from bronze and steel bars. Hull, engines, cockpit and landing gear are needed to launch.`,
+        progress: built / launchParts,
+        route: 'hangar',
+        hangarSlot: next,
+        go: 'Hangar',
+      };
+    }
+    if (s.ship.repairBill > 0)
+      return { title: 'Pay for repairs', detail: `The crash left a ${fmt(Math.ceil(s.ship.repairBill))} cr repair bill. No launches until it's paid.`, progress: Math.min(1, s.credits / s.ship.repairBill), route: 'hangar', go: 'Hangar' };
+    const need = tripFuel(s, 'abandoned');
+    const fuel = countItem(s.inventory, 'fuel');
+    if (fuel < need)
+      return {
+        title: `Make fuel: ${fmt(fuel)} / ${fmt(need)}`,
+        detail: 'Mine crude oil in the Mining quarter, then refine it into ship fuel at the Refinery (2 oil → 1 fuel).',
+        progress: fuel / need,
+        route: countItem(s.inventory, 'crudeOil') >= 2 ? 'refining' : 'mining',
+        go: countItem(s.inventory, 'crudeOil') >= 2 ? 'Refine' : 'Mine oil',
+      };
+    return {
+      title: `Launch: ${Math.round(arrivalChance(s, 'abandoned') * 100)}% to arrive`,
+      detail: 'Fuel’s loaded. Every launch spends it, and a failure means turning back, an encounter or a crash. Better parts raise the odds.',
+      progress: arrivalChance(s, 'abandoned'),
+      route: 'hangar',
+      go: 'Hangar',
+    };
   }
 
   const r = rankForRep(s.rep[HOME_COLONY]);
