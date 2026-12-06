@@ -1,4 +1,4 @@
-import { CRAFTABLES, getItem } from '../../data/items';
+import { CRAFTABLES, getItem, isReachable } from '../../data/items';
 import type { ColonyId } from '../../data/types';
 import { COLONIES, HOME_COLONY, KITS, KIT_TRADER_RANK, OIL_CHAIN, getColony } from '../../data/world';
 import { MINE_TIME_MS, actionTimeMs, blockReason, equippedKit, getBar, getOre, keptOrePerAction, level } from '../../engine/actions';
@@ -57,6 +57,7 @@ const SITES: Site[] = [
 function siteState(s: GameState, id: MapSite): 'here' | 'open' | 'locked' | 'ship' {
   if (id === 'abandoned') return 'ship';
   if (id === 'oil') return s.oil.oilDepot ? 'open' : 'locked';
+  if (!getColony(id).open) return 'locked';
   return s.colony === id ? 'here' : 'open';
 }
 
@@ -69,6 +70,10 @@ function sitePanel(s: GameState, id: MapSite): string {
     return `<small class="kicker">Off the asteroid</small><h2 class="site-h">Abandoned colony</h2>${s.ship.arrived ? '<span class="tag cyan">Visited · Phase 2</span>' : '<span class="tag grey">Needs a ship</span>'}
       <p>An empty claim on a small rock past the night side: no fees, no rules, no one to ask. You'll need a ship that can launch, and some luck, to get there. Your first destination once you leave the asteroid.</p>`;
   const c = getColony(id);
+  if (!c.open)
+    return `<small class="kicker">Colony</small><h2 class="site-h">${esc(c.name)}</h2><span class="tag grey">Phase 2</span>
+      <p>Another claim on the asteroid, with its own ores, prices and standing. It isn't taking new miners yet: it opens in Phase 2, along with the ores mined there (${c.ores.filter((o) => !getColony(HOME_COLONY).ores.includes(o)).map((o) => getItem(o).name.toLowerCase()).join(', ')}).</p>
+      <p class="dim">Everything for your first ship is at Deepcore Colony.</p>`;
   const rep = s.rep[id];
   const r = rankForRep(rep);
   const cells = Array.from({ length: 16 }, (_, i) => `<i${i < Math.round(rankProgress(rep) * 16) ? ' class="on"' : ''}></i>`).join('');
@@ -180,7 +185,7 @@ export function craftingScreen(s: GameState): string {
   };
   /** Craftable now (ready-to-make first), then the next two to aim for; the rest fold away. */
   const group = (title: string, kind: 'part' | 'jewelry') => {
-    const all = CRAFTABLES.filter((c) => c.kind === kind);
+    const all = CRAFTABLES.filter((c) => c.kind === kind && isReachable(c.id));
     const ready = (c: (typeof all)[number]) => Object.entries(c.recipe).every(([r, n]) => countItem(s.inventory, r) >= n);
     const open = all.filter((c) => c.craftingLevel <= cl).sort((x, y) => Number(ready(y)) - Number(ready(x)));
     const locked = all.filter((c) => c.craftingLevel > cl);
@@ -194,7 +199,8 @@ export function craftingScreen(s: GameState): string {
     tab === 'parts'
       ? shipPartsList(s)
       : `<p class="note">Crafting turns bars and gems into ship components and jewelry. Higher Crafting means fewer botched crafts and better quality.</p>
-         ${group('Ship components', 'part')}${group('Gems and jewelry', 'jewelry')}`;
+         ${group('Ship components', 'part')}${group('Gems and jewelry', 'jewelry')}
+         <p class="note">Coming in Phase 2, with ores from other asteroids: ${CRAFTABLES.filter((c) => !isReachable(c.id)).map((c) => c.name.toLowerCase()).join(', ')}.</p>`;
   return `${banner('Workshop // Fabrication bay', 'Crafting', undefined, craftingScene(running(s, 'craft') || running(s, 'assemble')))}
     <div class="tabs" role="tablist"><button role="tab" class="tab${tab === 'items' ? ' on' : ''}" aria-selected="${tab === 'items'}" data-act="craft-tab" data-tab="items">Items</button>
       <button role="tab" class="tab${tab === 'parts' ? ' on' : ''}" aria-selected="${tab === 'parts'}" data-act="craft-tab" data-tab="parts">Ship parts${s.oil.hangar ? '' : ' · locked'}</button></div>

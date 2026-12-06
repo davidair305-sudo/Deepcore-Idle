@@ -1,4 +1,5 @@
 import type { Bar, Craftable, Gem, Item, Ore } from './types';
+import { OPEN_ORES } from './world';
 
 // GDD "Data tables" → Ores.
 export const ORES: readonly Ore[] = [
@@ -60,4 +61,19 @@ export function getItem(id: string): Item {
   const it = BY_ID.get(id);
   if (!it) throw new Error(`Unknown item id: ${id}`);
   return it;
+}
+
+
+/**
+ * Can this item be made in this release? Ores must be minable at an open
+ * colony; bars and crafts need every input reachable; gems come from mining.
+ * Items that can't be made are Phase 2 content (decision D27).
+ */
+export function isReachable(id: string, seen: Set<string> = new Set()): boolean {
+  if (seen.has(id)) return false;
+  seen.add(id);
+  const item = getItem(id);
+  if (item.kind === 'ore') return OPEN_ORES.has(id);
+  if (item.kind === 'gem') return true;
+  return Object.keys(item.recipe).every((r) => isReachable(r, new Set(seen)));
 }

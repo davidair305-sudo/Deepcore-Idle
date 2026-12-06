@@ -80,3 +80,9 @@ describe('save files', () => {
     expect(decodeExport('hello').ok).toBe(false);
   });
 });
+
+describe('closed colonies', () => {
+  it('sends a save parked at a Phase 2 colony home', () => {
+    expect(normalizeState({ colony: 'corporate' }).colony).toBe('authority');
+  });
+});

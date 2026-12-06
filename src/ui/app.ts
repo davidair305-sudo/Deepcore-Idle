@@ -280,6 +280,10 @@ function onClick(e: MouseEvent): void {
       window.scrollTo(0, 0);
       break;
     case 'enter':
+      if (!getColony(d.colony as ColonyId).open) {
+        toast('That colony opens in Phase 2.');
+        break;
+      }
       s.colony = d.colony as ColonyId;
       ui.mapSite = null;
       ui.route = 'mining';

@@ -72,4 +72,6 @@ export interface Colony {
   /** Stall price multiplier per item kind; missing kinds are 1. */
   readonly demand: Readonly<Partial<Record<ItemKind, number>>>;
   readonly note: string;
+  /** Playable in this release. Closed colonies are Phase 2 content (decision D27). */
+  readonly open: boolean;
 }

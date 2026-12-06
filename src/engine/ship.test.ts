@@ -251,3 +251,35 @@ describe('effects and the prestige award', () => {
     expect(countItem(s.inventory, 'crudeOil')).toBeGreaterThan(300);
   });
 });
+
+describe('v0.1 is Deepcore-only (D27)', () => {
+  it('closes the other colonies', () => {
+    const s = newGame();
+    s.xp.mining = xpForLevel(60);
+    s.colony = 'union';
+    startAction(s, { kind: 'mine', target: 'titanium' });
+    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: "Miners' Union Deepshafts opens in Phase 2" });
+  });
+
+  it('only counts items made from Deepcore ores as reachable', async () => {
+    const { isReachable } = await import('../data/items');
+    expect(isReachable('cobaltSteel')).toBe(true);
+    expect(isReachable('hullFrameSection')).toBe(true);
+    expect(isReachable('bronzeGemRing')).toBe(true);
+    expect(isReachable('ferroTitanium')).toBe(false);
+    expect(isReachable('lifeSupportModule')).toBe(false);
+    expect(isReachable('navCircuit')).toBe(false);
+  });
+
+  it('keeps every Basic and Improved ship part buildable; Advanced waits for Phase 2', async () => {
+    const { isReachable } = await import('../data/items');
+    for (const tiers of Object.values(PART_RECIPES)) {
+      for (const id of Object.keys(tiers.basic)) expect(isReachable(id), id).toBe(true);
+      for (const id of Object.keys(tiers.improved)) expect(isReachable(id), id).toBe(true);
+    }
+    const s = hangarReady();
+    s.rep.authority = repForRank(10);
+    s.xp.crafting = xpForLevel(80);
+    expect(assemblyBlockReason(s, partTarget('hull', 'advanced'))).toBe('Advanced parts arrive in Phase 2');
+  });
+});

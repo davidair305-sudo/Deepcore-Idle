@@ -48,7 +48,8 @@ export function normalizeState(raw: unknown): GameState {
   if (isObj(raw.xp)) for (const k of Object.keys(s.xp) as SkillId[]) s.xp[k] = Math.max(0, num(raw.xp[k], 0));
   s.credits = Math.max(0, num(raw.credits, 0));
   if (isObj(raw.rep)) for (const k of Object.keys(s.rep) as ColonyId[]) s.rep[k] = Math.max(0, num(raw.rep[k], 0));
-  if (typeof raw.colony === 'string' && COLONIES.some((c) => c.id === raw.colony)) s.colony = raw.colony as ColonyId;
+  // Closed colonies (Phase 2) send you home.
+  if (typeof raw.colony === 'string' && COLONIES.some((c) => c.id === raw.colony && c.open)) s.colony = raw.colony as ColonyId;
   if (isObj(raw.inventory))
     for (const [item, stacks] of Object.entries(raw.inventory)) {
       if (!isObj(stacks)) continue;

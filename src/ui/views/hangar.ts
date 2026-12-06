@@ -78,7 +78,7 @@ function slotDetail(s: GameState): string {
 
 /** The best tier you can build now (Crafting level and home rank), or Basic. */
 function bestTier(s: GameState): Tier {
-  return [...TIER_ORDER].reverse().find((t) => level(s, 'crafting') >= TIERS[t].craftingLevel && rankForRep(s.rep[HOME_COLONY]) >= TIERS[t].homeRank) ?? 'basic';
+  return [...TIER_ORDER].reverse().find((t) => !TIERS[t].phase2 && level(s, 'crafting') >= TIERS[t].craftingLevel && rankForRep(s.rep[HOME_COLONY]) >= TIERS[t].homeRank) ?? 'basic';
 }
 
 function tierBuild(s: GameState, slot: PartSlot, t: Tier, compact: boolean): string {
@@ -101,7 +101,8 @@ export function shipPartsList(s: GameState): string {
     const rec: Tier = curIdx >= TIER_ORDER.indexOf(best) ? best : best;
     const role = def.required ? 'Needed to launch' : def.weight ? `${Math.round(def.weight * 100)}% of odds` : def.effect.replace(/\.$/, '');
     const upToDate = part && curIdx >= TIER_ORDER.indexOf(best);
-    const next = TIER_ORDER[TIER_ORDER.indexOf(best) + 1];
+    const nextTier = TIER_ORDER[TIER_ORDER.indexOf(best) + 1];
+    const next = nextTier && !TIERS[nextTier].phase2 ? nextTier : undefined;
     const open = ui.openTiers[def.id];
     return `<li class="partrow${part ? ' has' : ''}">
       <div class="partrow-h"><b>${esc(def.name)}</b><small class="dim">${esc(role)}</small>

@@ -1,4 +1,4 @@
-import { BARS, CRAFTABLES, ORES, getItem } from '../data/items';
+import { BARS, CRAFTABLES, ORES, getItem, isReachable } from '../data/items';
 import type { ColonyId } from '../data/types';
 import { COLONIES, HOME_COLONY, KITS, OIL_CHAIN } from '../data/world';
 import {
@@ -45,7 +45,7 @@ const hasGemInput = (item: string): boolean => {
 
 /** Colony with the lowest fee that mines this ore. */
 function bestMine(s: GameState, ore: string): ColonyId {
-  const options = COLONIES.filter((c) => c.ores.includes(ore));
+  const options = COLONIES.filter((c) => c.open && c.ores.includes(ore));
   return options.reduce((a, b) => (colonyFee(b.id, s.rep[b.id]) < colonyFee(a.id, s.rep[a.id]) ? b : a)).id;
 }
 
@@ -75,6 +75,7 @@ function msPerUnit(s: GameState, item: string): number {
 }
 
 function canMake(s: GameState, item: string, allowGems = false): boolean {
+  if (!isReachable(item)) return false;
   if (hasGemInput(item) && !allowGems) return false;
   if ((getOre(item)?.needsOilDepot || getBar(item)?.needsOilDepot) && !s.oil.oilDepot) return false;
   for (const ore of oresPer(item).keys()) if (level(s, 'mining') < getOre(ore)!.miningLevel) return false;
@@ -147,7 +148,7 @@ export function checkIn(s: GameState, now: number, rng: Rng, log?: (r: LaunchRes
   // Hand in the oil chain and contracts wherever possible (colonies switch freely).
   s.colony = HOME_COLONY;
   while (turnInOilStep(s).ok);
-  for (const c of COLONIES) {
+  for (const c of COLONIES.filter((x) => x.open)) {
     s.colony = c.id;
     boardFor(s, c.id, now).offers.forEach((_, i) => deliverContract(s, c.id, i, now));
   }
@@ -235,7 +236,7 @@ export interface ShipGoal {
 }
 
 const tierOpen = (s: GameState, t: Tier): boolean =>
-  level(s, 'crafting') >= TIERS[t].craftingLevel && rankForRep(s.rep[HOME_COLONY]) >= TIERS[t].homeRank;
+  !TIERS[t].phase2 && level(s, 'crafting') >= TIERS[t].craftingLevel && rankForRep(s.rep[HOME_COLONY]) >= TIERS[t].homeRank;
 
 /** Best tier the player can build now. */
 function bestTier(s: GameState): Tier {

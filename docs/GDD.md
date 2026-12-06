@@ -59,6 +59,8 @@ Every mined, refined or crafted item has a **quality from 1 to 100**; inventory 
 
 ## Colonies, map and reputation
 
+**In v0.1 only Deepcore Colony is open (D27).** The Miners' Union and Corporate Claim show on the map as Phase 2; their ores and everything made from them (Ferro-Titanium, Gravsteel, life support, engine coil, nav circuit, gravsteel circlet) are content for Phase 2 asteroids. The tables below keep them for that.
+
 The **asteroid map** (D15) shows one asteroid: **Deepcore Colony** (home), the **Miners' Union Deepshafts**, the **Corporate Claim**, the **oil fields** (open with the oil depot) and the **abandoned colony** on a small rock off the night side (needs a ship; the first Phase 2 destination). Each colony site has a side panel: fee, standing, what you can do there.
 
 | Colony | Ores | Bars refined there | Starting fee | Local demand |
@@ -142,7 +144,7 @@ City Center (mood board) has three desks:
 ## The starship (summary; full spec in `docs/SHIP.md`)
 
 - **9 exterior parts:** hull, engines, cockpit, landing gear (needed to launch), nose, wings (also count toward odds), mining rig (up to +15% mining speed), paint (up to −50% repair bills), lights (turn up to 60% of crashes into turn-backs). Plus 2 systems: Shift Scheduler and Nav Computer. Interior comes later.
-- **Building:** Ship assembly in the Workshop, at Deepcore Colony, once the hangar is open. Three tiers: **Basic** (Crafting 10, 2,500 cr, scrap-metal builds straight from bronze and steel bars), **Improved** (Crafting 25, home rank 4, 50,000 cr, +12 quality) and **Advanced** (Crafting 45, home rank 7, 250,000 cr, +25 quality). Assembly is a Crafting action that rolls quality from the inputs.
+- **Building:** Ship assembly in the Workshop, at Deepcore Colony, once the hangar is open. Three tiers: **Basic** (Crafting 10, 2,500 cr, scrap-metal builds straight from bronze and steel bars), **Improved** (Crafting 25, home rank 4, 50,000 cr, +12 quality) and **Advanced** (Crafting 45, home rank 7, 250,000 cr, +25 quality; **Phase 2**, since it needs other asteroids' materials). Assembly is a Crafting action that rolls quality from the inputs.
 - **Fuel:** mine **crude oil** at Deepcore Colony (Mining 10, after the oil depot), refine 2 oil → 1 **ship fuel** (Refining 10). Fuel per trip: leaving the asteroid 200, a belt hop 20 (Phase 2), × (1.3 − 0.6 × engine quality %).
 - **Launching** (Hangar flight deck): arrival chance = ship rating (weighted quality of the six flight parts) ÷ trip danger, from 5% to 95%. One roll; fuel always spent. Failures: 75% turn back, 15% encounter (salvage, ore cache, debris, pirates), 10% crash. A crash shows **"Ooopsie, we crashed. Damage report"**: flight parts lose 3–10 quality (landing gear softens it) and a repair bill (10% of each part's fee, cut by paint) must be paid before launching again.
 - **Arriving** at the abandoned colony shows the **Phase 2 screen**; the save is kept.
