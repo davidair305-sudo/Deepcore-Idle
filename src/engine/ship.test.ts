@@ -81,8 +81,8 @@ describe('assembling', () => {
     s.xp.crafting = xpForLevel(40);
     expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toBe('Needs rank 4 at Deepcore Colony');
     s.rep.authority = repForRank(4);
-    expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toBe('Needs 50,000 cr for the install fee');
-    s.credits = 60_000;
+    expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toBe('Needs 150,000 cr for the install fee');
+    s.credits = 160_000;
     expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toMatch(/^Out of materials/);
     expect(assemblyBlockReason(s, 'warp:drive')).toBe("warp:drive isn't a ship part");
     s.colony = 'union';

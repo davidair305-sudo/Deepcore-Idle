@@ -50,8 +50,8 @@ export interface TierDef {
 
 export const TIERS: Record<Tier, { -readonly [K in keyof TierDef]: TierDef[K] }> = {
   basic: { id: 'basic', name: 'Basic', craftingLevel: 10, fee: 2_500, homeRank: 0, minutes: 10, qualityBonus: 0 },
-  improved: { id: 'improved', name: 'Improved', craftingLevel: 25, fee: 50_000, homeRank: 4, minutes: 30, qualityBonus: 12 },
-  advanced: { id: 'advanced', name: 'Advanced', craftingLevel: 45, fee: 250_000, homeRank: 7, minutes: 60, qualityBonus: 25 },
+  improved: { id: 'improved', name: 'Improved', craftingLevel: 25, fee: 150_000, homeRank: 4, minutes: 30, qualityBonus: 12 },
+  advanced: { id: 'advanced', name: 'Advanced', craftingLevel: 45, fee: 600_000, homeRank: 7, minutes: 60, qualityBonus: 25 },
 };
 export const TIER_ORDER: readonly Tier[] = ['basic', 'improved', 'advanced'];
 
@@ -118,7 +118,7 @@ export interface SystemDef {
 // PLAN.md 3a: queue slots come from the ship's computer.
 export const SYSTEMS: readonly SystemDef[] = [
   { id: 'shiftScheduler', name: 'Shift Scheduler', recipe: { bronzeFittings: 20, steelPlating: 5 }, craftingLevel: 10, fee: 2_000, minutes: 10, effect: 'Queue slot 2.' },
-  { id: 'navComputer', name: 'Nav Computer', recipe: { cargoHoldSection: 10, steelGemAmulet: 2 }, craftingLevel: 25, fee: 10_000, minutes: 20, effect: 'Queue slot 3. Shows which colony pays best.' },
+  { id: 'navComputer', name: 'Nav Computer', recipe: { cargoHoldSection: 10, steelGemAmulet: 2 }, craftingLevel: 25, fee: 10_000, minutes: 20, effect: 'Queue slot 3.' },
 ];
 
 export interface TripDef {

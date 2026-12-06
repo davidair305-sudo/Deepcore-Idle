@@ -29,7 +29,7 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
 | System | Effect | Recipe |
 | --- | --- | --- |
 | **Shift Scheduler** | Queue slot 2 (target ~day 2) | 20 bronze fittings + 5 steel plating |
-| **Nav Computer** | Queue slot 3 (target ~week 1); shows which colony pays best | 10 cargo hold sections + 2 steel gem amulets |
+| **Nav Computer** | Queue slot 3 (target ~week 1) | 10 cargo hold sections + 2 steel gem amulets |
 
 ## 2. Building a part
 
@@ -38,8 +38,8 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
   | Tier | Crafting level | Install fee | Home rank needed | Design quality bonus |
   | --- | --- | --- | --- | --- |
   | Basic | 10 | 2,500 cr | — | +0 |
-  | Improved | 25 | 50,000 cr | 4 | +12 |
-  | Advanced | 45 | 250,000 cr | 7 | +25 |
+  | Improved | 25 | 150,000 cr | 4 | +12 |
+  | Advanced | 45 | 600,000 cr | 7 | +25 |
 
   The design bonus is added on top of the rolled quality: a better design is worth something even with the same materials. (S6 tuning lowered the gates from Crafting 35 / rank 5 and Crafting 60 / rank 8.)
 

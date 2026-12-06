@@ -120,7 +120,7 @@ There's **no market buying** in v0.1 (D3): every good is self-made, so reputatio
 | Ferro-Titanium | 75 | ×1.4 | 60,000 |
 | Gravsteel | 85 | ×1.5 | 150,000 |
 
-**Credit sinks:** kits, ship install fees (2,500 / 50,000 / 250,000 per part by tier, plus systems), crash repairs.
+**Credit sinks:** kits, ship install fees (2,500 / 150,000 / 600,000 per part by tier, plus systems), crash repairs.
 
 ## City Center and contracts
 
@@ -150,7 +150,7 @@ City Center (mood board) has three desks:
 ## The starship (summary; full spec in `docs/SHIP.md`)
 
 - **9 exterior parts:** hull, engines, cockpit, landing gear (needed to launch), nose, wings (also count toward odds), mining rig (up to +15% mining speed), paint (up to −50% repair bills), lights (turn up to 60% of crashes into turn-backs). Plus 2 systems: Shift Scheduler and Nav Computer. Interior comes later.
-- **Building:** Ship assembly in the Workshop, once the hangar is open. Three tiers: **Basic** (Crafting 10, 2,500 cr, scrap-metal builds straight from bronze and steel bars), **Improved** (Crafting 25, home rank 4, 50,000 cr, +12 quality) and **Advanced** (Crafting 45, home rank 7, 250,000 cr, +25 quality). Assembly is a Crafting action that rolls quality from the inputs.
+- **Building:** Ship assembly in the Workshop, once the hangar is open. Three tiers: **Basic** (Crafting 10, 2,500 cr, scrap-metal builds straight from bronze and steel bars), **Improved** (Crafting 25, home rank 4, 150,000 cr, +12 quality) and **Advanced** (Crafting 45, home rank 7, 600,000 cr, +25 quality). Assembly is a Crafting action that rolls quality from the inputs.
 - **Fuel:** mine **crude oil** (Mining 10, after the oil depot), refine 2 oil → 1 **ship fuel** (Refining 10). Fuel per trip: leaving the asteroid 200, an export run 20, × (1.3 − 0.6 × engine quality %).
 - **Launching** (Hangar flight deck): arrival chance = ship rating (weighted quality of the six flight parts) ÷ trip danger, from 5% to 95%. One roll; fuel always spent. Failures: 75% turn back, 15% encounter (salvage, ore cache, debris, pirates), 10% crash. A crash shows **"Ooopsie, we crashed. Damage report"**: flight parts lose 3–10 quality (landing gear softens it) and a repair bill (10% of each part's fee, cut by paint) must be paid before launching again.
 - **Arriving** at the abandoned colony shows the **Phase 2 screen**; the save is kept.
