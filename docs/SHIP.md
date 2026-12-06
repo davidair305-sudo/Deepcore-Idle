@@ -35,11 +35,13 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
 
 - Every part comes in **3 tiers**. Materials, not rules, set the quality ceiling: copper-and-tin bars can't make a good ship.
 
-  | Tier | Crafting level | Install fee | Home rank needed |
-  | --- | --- | --- | --- |
-  | Basic | 10 | 5,000 cr | — |
-  | Improved | 35 | 50,000 cr | 5 |
-  | Advanced | 60 | 250,000 cr | 8 |
+  | Tier | Crafting level | Install fee | Home rank needed | Design quality bonus |
+  | --- | --- | --- | --- | --- |
+  | Basic | 10 | 5,000 cr | — | +0 |
+  | Improved | 25 | 50,000 cr | 4 | +12 |
+  | Advanced | 45 | 250,000 cr | 7 | +25 |
+
+  The design bonus is added on top of the rolled quality: a better design is worth something even with the same materials. (S6 tuning lowered the gates from Crafting 35 / rank 5 and Crafting 60 / rank 8.)
 
 - **Assembling is a Crafting action in the hangar** (queueable). It takes 10 / 30 / 60 minutes (faster with Crafting level), uses the inputs and the fee when it finishes, gives Crafting XP, and rolls quality like any craft (botched → masterwork) from the average quality of the inputs.
 - The new part replaces whatever was in the slot.
@@ -105,4 +107,15 @@ Home rank 10 **and** the oil depot chain done awards:
 | Awarded ship (quality ~50) | ~1.5–2 weeks |
 | Own crafted ship at ~50% arrival | 2–3 weeks |
 
-Known gap at the start of S6: with S2's quality numbers, the sim player's parts only reach ~25 quality in 2–3 weeks. S6 tunes quality (or XP) until the sim hits these targets.
+### S6 tuning results (twice-a-day bot, `npm run sim`, `npx vite-node src/sim/sweep.ts`)
+
+Quality was made kinder (copper's cap 20 → 35, ore at its level requirement 50% → 65% of the cap, bars keep 70% → 80%, a standard craft ×0.85 → ×0.9), tier gates were lowered, and tiers got a design quality bonus.
+
+| Milestone | Target | Sim result |
+| --- | --- | --- |
+| Shift Scheduler | ~day 2 | day 4.5 (the bot finishes oil step 3 first) |
+| First junk launch | ~day 5 | day 13.5 at 19% |
+| Own ship rating, day 7 / 14 / 21 | 50 by day 14–21 | 9 / 20 / 35 (average of 3 runs) |
+| Awarded ship (rank 10) | ~1.5–2 weeks | ~day 15.5 for a reputation-focused bot; not reached in 21 days by a ship-focused one |
+
+**Open question for the next session:** a self-built 50% ship in 2–3 weeks isn't reachable yet; a player gets there either through reputation (the awarded ship) or around week 4+ by crafting. See PLAN.md.

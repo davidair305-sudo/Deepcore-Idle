@@ -59,7 +59,7 @@ describe('assembling', () => {
     const r = advance(s, HOUR, quietRng);
     expect(s.ship.parts.hull?.tier).toBe('basic');
     expect(s.ship.parts.hull!.quality).toBeGreaterThan(0);
-    expect(s.ship.parts.hull!.quality).toBeLessThanOrEqual(35);
+    expect(s.ship.parts.hull!.quality).toBeLessThanOrEqual(45);
     expect(s.credits).toBe(1_000_000 - TIERS.basic.fee);
     expect(countItem(s.inventory, 'steelPlating')).toBe(0);
     expect(s.xp.crafting - xp0).toBe((20 * 90 + 20 * 30) * 0.5);
@@ -79,8 +79,8 @@ describe('assembling', () => {
     s.oil.hangar = true;
     expect(assemblyBlockReason(s, partTarget('hull', 'basic'))).toBe('Needs Crafting 10');
     s.xp.crafting = xpForLevel(40);
-    expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toBe('Needs rank 5 at Deepcore Colony');
-    s.rep.authority = repForRank(5);
+    expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toBe('Needs rank 4 at Deepcore Colony');
+    s.rep.authority = repForRank(4);
     expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toBe('Needs 50,000 cr for the install fee');
     s.credits = 60_000;
     expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toMatch(/^Out of materials/);

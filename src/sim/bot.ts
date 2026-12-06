@@ -16,22 +16,19 @@ import {
 } from '../engine/actions';
 import { boardFor, currentOilStep, deliverContract, turnInOilStep } from '../engine/contracts';
 import { countItem } from '../engine/inventory';
-import { buyKit, donate } from '../engine/market';
+import { buyKit, donate, sellToBroker } from '../engine/market';
 import { colonyFee, rankForRep } from '../engine/reputation';
 import { listWare } from '../engine/stall';
 import type { GameState } from '../engine/state';
+import { LAUNCH_PARTS, PARTS, TIERS, TIER_ORDER, parseAssembly, partTarget, systemTarget, type Tier } from '../data/ship';
+import { assemblyBlockReason } from '../engine/actions';
+import type { Rng } from '../engine/rng';
+import { launch, launchBlockReason, payRepairs, tripFuel, type LaunchResult } from '../engine/ship';
 
 // A heuristic player who checks in twice a day (PLAN.md decision D5). At each
 // check-in it hands in what it can, donates its output for reputation, and
 // queues up the next 12 hours with the slots it has. It isn't optimal; it's a
 // reasonable, repeatable player so pacing changes show up as numbers.
-
-/** Queue slots by progress. Stand-in for the Shift Scheduler and Nav Computer until S7 builds them. */
-export function simQueueSlots(s: GameState): number {
-  if (rankForRep(s.rep[HOME_COLONY]) >= 5) return 3; // ~week 1: Nav Computer
-  if (s.oil.step >= 3) return 2; // ~day 2: Shift Scheduler
-  return 1;
-}
 
 /** Ores per unit of an item, expanding bar recipes (gems are skipped). */
 function oresPer(item: string, out: Map<string, number> = new Map(), mult = 1): Map<string, number> {
@@ -77,8 +74,9 @@ function msPerUnit(s: GameState, item: string): number {
   return ms;
 }
 
-function canMake(s: GameState, item: string): boolean {
-  if (hasGemInput(item)) return false;
+function canMake(s: GameState, item: string, allowGems = false): boolean {
+  if (hasGemInput(item) && !allowGems) return false;
+  if ((getOre(item)?.needsOilDepot || getBar(item)?.needsOilDepot) && !s.oil.oilDepot) return false;
   for (const ore of oresPer(item).keys()) if (level(s, 'mining') < getOre(ore)!.miningLevel) return false;
   const ok = (id: string): boolean => {
     const bar = getBar(id);
@@ -145,8 +143,7 @@ export function planSteps(s: GameState, item: string, units: number): StepInput[
 export const CHECK_IN_MS = 12 * 60 * 60 * 1000;
 
 /** Everything a player does at one check-in. */
-export function checkIn(s: GameState, now: number): void {
-  s.queueSlots = simQueueSlots(s);
+export function checkIn(s: GameState, now: number, rng: Rng, log?: (r: LaunchResult) => void): void {
   // Hand in the oil chain and contracts wherever possible (colonies switch freely).
   s.colony = HOME_COLONY;
   while (turnInOilStep(s).ok);
@@ -159,7 +156,20 @@ export function checkIn(s: GameState, now: number): void {
   // Kits: buy the next one once it's usable and affordable (rank 4 at home).
   for (const k of KITS) if (!s.kits.includes(k.id) && k.price > 0 && level(s, 'mining') >= k.miningLevel && s.credits >= k.price) buyKit(s, k.id);
 
-  const goal = chooseGoal(s);
+  // Launch whenever the ship is ready (one roll per launch; fuel is spent either way).
+  while (!s.ship.arrived && launchBlockReason(s, 'abandoned') === null) {
+    const r = launch(s, 'abandoned', rng);
+    if ('outcome' in r) log?.(r);
+  }
+  if (s.ship.repairBill > 0) payRepairs(s);
+
+  // Oil chain deliveries come first; then the ship; then plain value.
+  const oilStep = currentOilStep(s);
+  const oilShort = oilStep?.deliver && Object.entries(oilStep.deliver).some(([id, n]) => countItem(s.inventory, id) < n && canMake(s, id));
+  const salesNow = oilStep?.salesValue != null;
+  const ship = oilShort ? null : shipGoal(s);
+  // While earning the depot token, make goods to sell unless the ship needs something specific.
+  const goal = (salesNow ? null : ship?.need) ?? chooseGoal(s);
   const keep = new Set<string>([goal.item, ...oresPer(goal.item).keys(), ...Object.keys(currentOilStep(s)?.deliver ?? {})]);
   const addInputs = (id: string): void => {
     for (const sub of Object.keys(getBar(id)?.recipe ?? getCraftable(id)?.recipe ?? {})) {
@@ -169,21 +179,36 @@ export function checkIn(s: GameState, now: number): void {
   };
   addInputs(goal.item);
   for (const id of Object.keys(currentOilStep(s)?.deliver ?? {})) addInputs(id);
+  // Never give away ship materials, fuel or gems (cockpit, paint, lights and the Nav Computer use them).
+  if (ship) for (const id of Object.keys(parseAssembly(ship.target)?.recipe ?? {})) {
+    keep.add(id);
+    addInputs(id);
+  }
+  for (const id of ['fuel', 'crudeOil', 'roughGem', 'polishedGem']) keep.add(id);
 
   const salesStep = OIL_CHAIN[s.oil.step]?.salesValue != null;
   const steps: StepInput[] = [];
   if (salesStep) {
     // "Open for business": sell output at market price instead of donating it.
     s.stall = [];
-    for (const id of Object.keys(s.inventory)) if (!keep.has(id) || id === goal.item) listWare(s, id);
-    steps.push({ kind: 'sell', target: '' });
+    for (const id of Object.keys(s.inventory)) if (!keep.has(id) || (id === goal.item && !ship)) listWare(s, id);
+    if (s.stall.length) steps.push({ kind: 'sell', target: '' });
+  } else if (ship?.needCredits) {
+    // Saving for an install fee: the broker pays credits instead of reputation.
+    for (const id of Object.keys(s.inventory)) if (!keep.has(id)) sellToBroker(s, id, countItem(s.inventory, id));
   } else {
     // Donate everything that isn't an input for current work: reputation is the gate.
-    for (const id of Object.keys(s.inventory)) if (!keep.has(id) || id === goal.item) donate(s, id, countItem(s.inventory, id));
+    for (const id of Object.keys(s.inventory)) if (!keep.has(id) || (id === goal.item && !ship)) donate(s, id, countItem(s.inventory, id));
   }
+  // An assembly that's ready goes first in the queue.
+  if (ship && assemblyBlockReason(s, ship.target) === null) steps.unshift({ kind: 'assemble', target: ship.target, colony: HOME_COLONY });
 
   const units = goal.units ?? Math.max(1, Math.floor(CHECK_IN_MS / msPerUnit(s, goal.item)));
-  steps.push(...planSteps(s, goal.item, units));
+  if (canMake(s, goal.item, true)) steps.push(...planSteps(s, goal.item, units));
+  else {
+    const fallback = chooseGoal(s);
+    steps.push(...planSteps(s, fallback.item, fallback.units ?? Math.max(1, Math.floor(CHECK_IN_MS / msPerUnit(s, fallback.item)))));
+  }
 
   stopAll(s);
   const taken = steps.slice(0, s.queueSlots);
@@ -195,4 +220,55 @@ export function checkIn(s: GameState, now: number): void {
     enqueue(s, st);
   }
   s.colony = HOME_COLONY;
+}
+
+// ---------- Ship building ----------
+
+export interface ShipGoal {
+  /** Assembly target to build next. */
+  target: string;
+  /** What to produce for it (its first missing input), if anything. */
+  need: { item: string; units: number } | null;
+  /** Short of the install fee. */
+  needCredits: boolean;
+}
+
+const tierOpen = (s: GameState, t: Tier): boolean =>
+  level(s, 'crafting') >= TIERS[t].craftingLevel && rankForRep(s.rep[HOME_COLONY]) >= TIERS[t].homeRank;
+
+/** Best tier the player can build now. */
+function bestTier(s: GameState): Tier {
+  return [...TIER_ORDER].reverse().find((t) => tierOpen(s, t)) ?? 'basic';
+}
+
+/** The next thing to build for the ship: Scheduler, launch parts, fuel, Nav Computer, then upgrades. */
+const FUEL_LAUNCHES_PER_PLAN = 4;
+
+export function nextShipTarget(s: GameState): string | 'fuel' | null {
+  if (!s.oil.hangar) return null;
+  if (!s.ship.systems.includes('shiftScheduler')) return systemTarget('shiftScheduler');
+  const byWeight = [...LAUNCH_PARTS].sort((a, b) => PARTS.find((p) => p.id === b)!.weight - PARTS.find((p) => p.id === a)!.weight);
+  // A cheap Basic ship first, for an early (junk) launch; upgrades come later.
+  for (const slot of byWeight) if (!s.ship.parts[slot]) return partTarget(slot, 'basic');
+  if (s.oil.oilDepot && !s.ship.arrived && countItem(s.inventory, 'fuel') < tripFuel(s, 'abandoned')) return 'fuel';
+  if (!s.ship.systems.includes('navComputer') && level(s, 'crafting') >= 25) return systemTarget('navComputer');
+  const best = bestTier(s);
+  for (const slot of byWeight) if (TIER_ORDER.indexOf(s.ship.parts[slot]!.tier) < TIER_ORDER.indexOf(best)) return partTarget(slot, best);
+  if (!s.ship.parts.miningRig) return partTarget('miningRig', best);
+  return null;
+}
+
+export function shipGoal(s: GameState): ShipGoal | null {
+  const t = nextShipTarget(s);
+  if (!t) return null;
+  // `units` is the total wanted: planSteps() counts what's already in the hold.
+  // Enough fuel for several launches, so a check-in's queue isn't mostly idle.
+  if (t === 'fuel') return { target: '', need: { item: 'fuel', units: tripFuel(s, 'abandoned') * FUEL_LAUNCHES_PER_PLAN }, needCredits: false };
+  const a = parseAssembly(t)!;
+  const short = Object.entries(a.recipe).find(([id, n]) => countItem(s.inventory, id) < n);
+  return {
+    target: t,
+    need: short ? { item: short[0], units: short[1] } : null,
+    needCredits: s.credits < a.fee,
+  };
 }

@@ -6,7 +6,12 @@ export const XP_MULTIPLIER = 12;
 export const MAX_LEVEL = 99;
 
 /** XP_TABLE[level] = total XP needed to reach that level (index 0 unused). */
-export const XP_TABLE: readonly number[] = buildTable(XP_MULTIPLIER);
+export const XP_TABLE: number[] = buildTable(XP_MULTIPLIER);
+
+/** Balance sim only (src/sim/sweep.ts): rebuild the table for another multiplier. */
+export function setXpMultiplierForSim(multiplier: number): void {
+  XP_TABLE.splice(0, XP_TABLE.length, ...buildTable(multiplier));
+}
 
 export function buildTable(multiplier: number): number[] {
   const table = [0, 0];

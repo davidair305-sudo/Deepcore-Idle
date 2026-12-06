@@ -19,7 +19,8 @@ import { rollBarQuality, rollCraftQuality, rollOreQuality } from './qualityRules
 import { rollRandomEvent, type RandomEvent } from './randomEvents';
 import type { Rng } from './rng';
 import { colonyFee } from './reputation';
-import { parseAssembly } from '../data/ship';
+import { TIERS, parseAssembly } from '../data/ship';
+import { clampQuality } from './quality';
 import { getItem } from '../data/items';
 import { checkPrestige } from './ship';
 
@@ -192,7 +193,8 @@ function assemble(s: GameState, step: QueueStep, rng: Rng, result: AdvanceResult
     result.events.push({ type: 'assembled', target: step.target, quality: 100 });
     return;
   }
-  const { quality } = rollCraftQuality(averageQualityOf(Object.values(taken)), level(s, 'crafting'), a.craftingLevel, rng);
+  const rolled = rollCraftQuality(averageQualityOf(Object.values(taken)), level(s, 'crafting'), a.craftingLevel, rng).quality;
+  const quality = clampQuality(rolled + TIERS[a.tier].qualityBonus);
   s.ship.parts[a.slot] = { tier: a.tier, quality };
   result.events.push({ type: 'assembled', target: step.target, quality });
 }

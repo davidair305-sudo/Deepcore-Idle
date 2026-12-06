@@ -19,7 +19,7 @@ describe('quality rules', () => {
   });
 
   it('caps ore quality by ore level: copper low, palladium perfect', () => {
-    expect(oreQualityCap(ore('copper'))).toBe(20);
+    expect(oreQualityCap(ore('copper'))).toBe(35);
     expect(oreQualityCap(ore('palladium'))).toBe(100);
     expect(oreQualityCap(ore('titanium'))).toBeGreaterThan(oreQualityCap(ore('iron')));
   });
@@ -29,18 +29,18 @@ describe('quality rules', () => {
     const pd = ore('palladium');
     const atReq = mean(() => rollOreQuality(pd, 75, rng));
     const atMastery = mean(() => rollOreQuality(pd, 99, rng));
-    expect(atReq).toBeGreaterThan(40);
-    expect(atReq).toBeLessThan(60);
+    expect(atReq).toBeGreaterThan(55);
+    expect(atReq).toBeLessThan(75);
     expect(atMastery).toBeGreaterThan(80);
-    for (let i = 0; i < 500; i++) expect(rollOreQuality(ore('copper'), 99, rng)).toBeLessThanOrEqual(20);
+    for (let i = 0; i < 500; i++) expect(rollOreQuality(ore('copper'), 99, rng)).toBeLessThanOrEqual(35);
   });
 
   it('keeps more bar quality with Refining skill', () => {
     const rng = seededRng(2);
     const low = mean(() => rollBarQuality(80, 1, 1, rng));
     const high = mean(() => rollBarQuality(80, 41, 1, rng));
-    expect(low).toBeGreaterThan(55);
-    expect(low).toBeLessThan(62);
+    expect(low).toBeGreaterThan(63);
+    expect(low).toBeLessThan(70);
     expect(high).toBeGreaterThan(80);
   });
 

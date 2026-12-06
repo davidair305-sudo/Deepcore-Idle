@@ -185,7 +185,10 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
   - Engine: `advance()` now reports ore mined before and after the fee, and stall sales.
   - Saves (`ui/save.ts`, tested): tagged format v2, old S4 saves migrate automatically, every field validated so a damaged save can't crash the game; a backup slot refreshed every 30 min and before any import or reset; falls back to the backup if the main save is damaged; export/import as a `DEEPCORE:` text code or file. Settings screen (☰ in the header).
   - First-run guidance: a "Next goal" coach card on every screen, following the oil depot chain and then home rank, with a Go button; can be hidden in Settings.
-- [ ] **S6 — Ship rules + tuning.** Spec in `docs/SHIP.md`. Ship data and engine rules (parts, tiers, assembling, effects, fuel by trip, launch roll, encounters, crash damage and repairs, Phase 2 flag, prestige award) with tests. The sim bot builds and launches a ship; tune quality/XP to hit the section 7 targets.
+- [x] **S6 — Ship rules + tuning.** Spec in `docs/SHIP.md`. Ship data and engine rules (parts, tiers, assembling, effects, fuel by trip, launch roll, encounters, crash damage and repairs, Phase 2 flag, prestige award) with tests. The sim bot builds and launches a ship; tune quality/XP to hit the section 7 targets.
+  - Done 2026-12-06. `data/ship.ts`, `engine/ship.ts`, the `assemble` action, crude oil and fuel, launch/crash/repair/prestige rules, saves, 104 tests. The sim bot builds the Scheduler, a Basic ship, fuel, launches, and upgrades tiers; `src/sim/sweep.ts` compares tuning settings.
+  - Tuning adopted (docs/SHIP.md section 7): kinder quality, tier gates lowered to Crafting 25 / rank 4 (Improved) and Crafting 45 / rank 7 (Advanced), tier design bonuses +12 / +25.
+  - **Gap vs D5:** the first junk launch lands around day 13 (target ~5) and a self-built ship reaches ~35 rating by day 21 (target 50). The awarded ship gives 50% around day 15 for a reputation-focused player. Needs a decision (P5).
 - [ ] **S7 — Ship screens.** Hangar (slots, tiers, recipes, assemble, rating and odds, launch), travel-roll launch scene, crash damage report, turn-back/encounter cards, Phase 2 screen, oil fields on the map.
 - [ ] **S8 — Playtest + balance + release.** Full playthrough with the sim and by hand, tune, update the GDD, tag v0.1, publish.
 
@@ -213,6 +216,7 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
 | D18 | **Fuel cost depends on the trip**: belt hops between colonies (export contracts, Phase 2) are light but never free; leaving the asteroid costs much more. Better engines burn less | **Decided** |
 | D19 | Arriving at the abandoned colony shows a **Phase 2 screen**; the save is kept | **Decided** |
 | D20 | A crash gets its own **"Ooopsie, we crashed. Damage report"** screen: part damage, fuel lost and a repair bill | **Decided** |
+| P5 | Pacing gap from S6: accept (own 50% ship is a ~4-week chase, the awarded ship is the 2-week path) or speed up (cheaper Basic recipes, faster oil depot, XP ×8)? | **Open** |
 | P2 | Quality formulas, tiers and arrival chance = ship quality % (section 3) | Proposed |
 | D11 | The awarded ship has quality ~50 (about 50% arrival odds); a well-crafted ship beats it | **Decided** |
 | D14 | Stall: list several wares, sold one unit at a time **in list order**. Each ware's price slider starts at market price (100%), range 25–300%. Speed = e^((n − p)/n), max 3×, where n is the normal-speed price: 100% at Trading 1, rising 0.25% per level to ~124.5% at 99. Running the stall is an **action** (queueable) | **Decided** |

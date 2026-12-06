@@ -6,6 +6,25 @@ import { MAX_LEVEL } from './xp';
 // How quality is produced (PLAN.md section 3). Every number here is a
 // first-pass proposal; S6 tunes them with the balance sim.
 
+/**
+ * The quality dials, in one place so the balance sim can try settings side by
+ * side (src/sim/sweep.ts). The game never changes them at runtime.
+ */
+export const QUALITY_TUNING = {
+  // S6 tuning (sweep in src/sim/sweep.ts): kinder than S2's first pass so
+  // mid-tier ships can reach the 30s–50s within 2–3 weeks.
+  /** Quality cap of the lowest ore (copper); rises to 100 at palladium. */
+  capFloor: 35,
+  /** Mean ore quality at the level requirement, as a share of the cap… */
+  oreMeanAtReq: 0.65,
+  /** …plus this much at mastery. */
+  oreMeanGain: 0.33,
+  /** Share of input quality a bar keeps at the requirement (rises to 1 at mastery). */
+  barKeepAtReq: 0.8,
+  /** Quality multiplier for a standard craft. */
+  standardMult: 0.9,
+};
+
 /** Levels above an item's requirement at which skill stops improving quality. */
 export const MINING_MASTERY_LEVELS = 40;
 export const REFINING_MASTERY_LEVELS = 40;
@@ -26,7 +45,8 @@ export function skillMargin(level: number, required: number, masteryLevels: numb
  * (copper) to 100 at palladium (level 75), so only top ores can feed a perfect craft.
  */
 export function oreQualityCap(ore: Ore): number {
-  return clampQuality(20 + 80 * Math.min(1, (ore.miningLevel - 1) / 74));
+  const f = QUALITY_TUNING.capFloor;
+  return clampQuality(f + (100 - f) * Math.min(1, (ore.miningLevel - 1) / 74));
 }
 
 /**
@@ -36,7 +56,7 @@ export function oreQualityCap(ore: Ore): number {
 export function rollOreQuality(ore: Ore, miningLevel: number, rng: Rng): number {
   const cap = oreQualityCap(ore);
   const s = skillMargin(miningLevel, ore.miningLevel, MINING_MASTERY_LEVELS);
-  const mean = cap * (0.5 + 0.45 * s);
+  const mean = cap * (QUALITY_TUNING.oreMeanAtReq + QUALITY_TUNING.oreMeanGain * s);
   const q = mean + (rng() * 2 - 1) * 0.15 * cap;
   return clampQuality(Math.min(cap, q));
 }
@@ -50,7 +70,8 @@ export const betterPourChance = (s: number): number => 0.05 + 0.15 * s;
  */
 export function rollBarQuality(inputQuality: number, refiningLevel: number, required: number, rng: Rng): number {
   const s = skillMargin(refiningLevel, required, REFINING_MASTERY_LEVELS);
-  let q = inputQuality * (0.7 + 0.3 * s);
+  const keep = QUALITY_TUNING.barKeepAtReq;
+  let q = inputQuality * (keep + (1 - keep) * s);
   if (rng() < betterPourChance(s)) q += 5;
   return clampQuality(q);
 }
@@ -66,7 +87,7 @@ interface OutcomeRule {
   readonly chanceHigh: number;
 }
 
-export const CRAFT_OUTCOMES: readonly OutcomeRule[] = [
+export const CRAFT_OUTCOMES: OutcomeRule[] = [
   { id: 'botched', multiplier: 0.6, bonus: 0, chanceLow: 0.3, chanceHigh: 0 },
   { id: 'standard', multiplier: 0.85, bonus: 0, chanceLow: 0.6, chanceHigh: 0.15 },
   { id: 'fine', multiplier: 1, bonus: 0, chanceLow: 0.1, chanceHigh: 0.65 },
@@ -89,7 +110,8 @@ export function rollCraftQuality(
 ): { quality: number; outcome: CraftOutcome } {
   const s = skillMargin(craftingLevel, required, CRAFTING_MASTERY_LEVELS);
   const rule = CRAFT_OUTCOMES[pickWeighted(rng, craftOutcomeChances(s))]!;
-  return { quality: clampQuality(inputQuality * rule.multiplier + rule.bonus), outcome: rule.id };
+  const mult = rule.id === 'standard' ? QUALITY_TUNING.standardMult : rule.multiplier;
+  return { quality: clampQuality(inputQuality * mult + rule.bonus), outcome: rule.id };
 }
 
 /** NPC refiners work fast and sloppy: 70% of input quality, no better pours. */

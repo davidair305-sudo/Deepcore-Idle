@@ -42,12 +42,14 @@ export interface TierDef {
   readonly homeRank: number;
   /** Assembly time at Crafting 1, minutes (faster with level). */
   readonly minutes: number;
+  /** Quality a better design adds on top of what the materials give. */
+  readonly qualityBonus: number;
 }
 
-export const TIERS: Record<Tier, TierDef> = {
-  basic: { id: 'basic', name: 'Basic', craftingLevel: 10, fee: 5_000, homeRank: 0, minutes: 10 },
-  improved: { id: 'improved', name: 'Improved', craftingLevel: 35, fee: 50_000, homeRank: 5, minutes: 30 },
-  advanced: { id: 'advanced', name: 'Advanced', craftingLevel: 60, fee: 250_000, homeRank: 8, minutes: 60 },
+export const TIERS: Record<Tier, { -readonly [K in keyof TierDef]: TierDef[K] }> = {
+  basic: { id: 'basic', name: 'Basic', craftingLevel: 10, fee: 5_000, homeRank: 0, minutes: 10, qualityBonus: 0 },
+  improved: { id: 'improved', name: 'Improved', craftingLevel: 25, fee: 50_000, homeRank: 4, minutes: 30, qualityBonus: 12 },
+  advanced: { id: 'advanced', name: 'Advanced', craftingLevel: 45, fee: 250_000, homeRank: 7, minutes: 60, qualityBonus: 25 },
 };
 export const TIER_ORDER: readonly Tier[] = ['basic', 'improved', 'advanced'];
 

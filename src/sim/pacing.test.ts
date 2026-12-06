@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { runSim } from './run';
 
-// Loose pacing guard rails for the twice-a-day bot (PLAN.md section 3 targets).
-// They catch big accidental changes; S6 tightens them once the ship exists.
+// Pacing guard rails for the twice-a-day bot (docs/SHIP.md section 7). They
+// catch big accidental changes; the sweep (src/sim/sweep.ts) is where tuning happens.
 describe('pacing (twice-a-day bot, 21 days)', () => {
   const m = runSim(21);
 
@@ -11,10 +11,21 @@ describe('pacing (twice-a-day bot, 21 days)', () => {
     expect(m.oilSteps[4]!).toBeLessThanOrEqual(7);
   });
 
-  it('reaches max home rank (prestige reward) within 1.5–3 weeks', () => {
-    expect(m.homeRanks[10]).toBeDefined();
-    expect(m.homeRanks[10]!).toBeGreaterThanOrEqual(10);
-    expect(m.homeRanks[10]!).toBeLessThanOrEqual(21);
+  it('installs the Shift Scheduler within the first week', () => {
+    expect(m.ship.scheduler).toBeDefined();
+    expect(m.ship.scheduler!).toBeLessThanOrEqual(7);
+  });
+
+  it('flies a first (junk) launch within about two and a half weeks', () => {
+    expect(m.ship.firstLaunch).toBeDefined();
+    expect(m.ship.firstLaunch!).toBeLessThanOrEqual(18);
+    expect(m.ship.firstLaunchChance!).toBeLessThan(0.3);
+  });
+
+  it('improves the ship over three weeks', () => {
+    const rating = (day: number) => m.daily[day - 1]!.rating;
+    expect(rating(21)).toBeGreaterThan(rating(14));
+    expect(rating(21)).toBeGreaterThanOrEqual(20);
   });
 
   it('is deterministic', () => {
