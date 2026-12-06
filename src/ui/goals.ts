@@ -47,9 +47,9 @@ export function nextGoal(s: GameState): Goal {
       title: 'Build the Shift Scheduler',
       detail: 'Your first hangar install: a second queue slot, so you can mine and then refine while you’re away.',
       progress: null,
-      route: 'hangar',
+      route: 'crafting',
       hangarSlot: 'shiftScheduler',
-      go: 'Hangar',
+      go: 'Workshop',
     };
 
   const step = currentOilStep(s);
@@ -108,9 +108,9 @@ export function nextGoal(s: GameState): Goal {
         title: `Build your ship: ${built} of ${launchParts} launch parts`,
         detail: `Next: the ${PARTS.find((p) => p.id === next)!.name.toLowerCase()}. Basic parts are scrap-metal builds from bronze and steel bars. Hull, engines, cockpit and landing gear are needed to launch.`,
         progress: built / launchParts,
-        route: 'hangar',
+        route: 'crafting',
         hangarSlot: next,
-        go: 'Hangar',
+        go: 'Workshop',
       };
     }
     if (s.ship.repairBill > 0)

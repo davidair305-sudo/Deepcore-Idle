@@ -75,6 +75,7 @@ Hours of pure mining to reach a level, by XP multiplier:
 - Ship interior.
 - Buying a robot companion that travels with you (Phase 2).
 - Ship customization depth, travel methods, travel random events, other asteroids and worlds, Piloting, export contracts, task board bids.
+- **Crafting menu at scale** (raised 2026-12-06): once weapons, armor and more arrive in Phase 2, the Workshop needs grouping (categories, collapsible sections), filters (craftable now, by material, by tier) and search, plus clear item identity (icons, tags). Phase 1 keeps simple sections.
 - Market buying (if it returns, it needs the tagging design).
 
 ---

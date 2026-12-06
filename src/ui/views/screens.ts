@@ -14,6 +14,7 @@ import { drawItem, itemIcon } from '../icons';
 import { P, Px, asteroidScene, cityCenterScene, craftingScene, hangarScene, miningScene, refiningScene, tradeRingScene } from '../pixel';
 import { ui, type MapSite } from '../uiState';
 import { actionButtons, banner, iconBox, itemHead, qualityLabel } from './common';
+import { shipBuildSection } from './hangar';
 
 const fakeStep = (s: GameState, kind: ActionKind, target: string): QueueStep => ({
   kind,
@@ -176,9 +177,10 @@ export function craftingScreen(s: GameState): string {
       ${actionButtons(s, 'craft', id, blocked)}
     </article>`;
   };
-  return `${banner('Workshop // Fabrication bay', 'Crafting', undefined, craftingScene(running(s, 'craft')))}
+  return `${banner('Workshop // Fabrication bay', 'Crafting', undefined, craftingScene(running(s, 'craft') || running(s, 'assemble')))}
     <p class="note">Each craft rolls botched, standard, fine or masterwork. Higher Crafting means fewer botches; a perfect craft (quality 100) needs top materials and a masterwork roll.</p>
-    <h2>Starship parts</h2><div class="cards">${CRAFTABLES.filter((c) => c.kind === 'part').map((c) => card(c.id)).join('')}</div>
+    <h2 id="ship-assembly">Ship assembly</h2>${shipBuildSection(s)}
+    <h2>Ship components</h2><div class="cards">${CRAFTABLES.filter((c) => c.kind === 'part').map((c) => card(c.id)).join('')}</div>
     <h2>Gems and jewelry</h2><div class="cards">${CRAFTABLES.filter((c) => c.kind === 'jewelry').map((c) => card(c.id)).join('')}</div>`;
 }
 

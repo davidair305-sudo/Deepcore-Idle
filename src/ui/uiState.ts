@@ -12,6 +12,8 @@ export const ui = {
   tradeTab: 'stall' as TradeTab,
   /** Site highlighted in the map's side panel (defaults to where you are). */
   mapSite: null as MapSite | null,
+  /** Skill expanded in the sidebar to show its actions. */
+  openSkill: null as 'mining' | 'refining' | 'crafting' | 'trading' | null,
   /** Part or system selected in the hangar. */
   hangarSlot: 'hull' as string,
   /** Item picked in the stall's inventory grid. */

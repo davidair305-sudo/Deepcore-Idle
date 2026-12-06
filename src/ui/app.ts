@@ -10,7 +10,7 @@ import { duration, esc, fmt } from './format';
 import { nextGoal } from './goals';
 import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, rng, save, store, tick } from './store';
 import { ui, type CityTab, type MapSite, type Route, type TradeTab } from './uiState';
-import { coachCard, header, rightColumn, sidebar } from './views/common';
+import { coachCard, header, nowStatus, rightColumn, sidebar } from './views/common';
 import { returnScreen } from './views/returnScreen';
 import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
@@ -70,7 +70,7 @@ export function render(): void {
   root.innerHTML = `${header(s)}
     <div class="body">
       ${sidebar(s)}
-      <main class="main${ui.route === 'map' ? ' full' : ''}">${noticeBar()}${devPanel()}<div class="screen">${coach()}${main}</div>${ui.route === 'map' ? '' : rightColumn(s)}</main>
+      <main class="main${ui.route === 'map' ? ' full' : ''}">${nowStatus(s, 'now-strip')}${noticeBar()}${devPanel()}<div class="screen">${coach()}${main}</div>${ui.route === 'map' ? '' : rightColumn(s)}</main>
     </div>
     <div class="toast${ui.toast ? ' show' : ''}" role="status">${esc(ui.toast)}</div>`;
 }
@@ -104,15 +104,13 @@ function toast(text: string): void {
 function updateLive(): void {
   const s = store.state;
   const cur = s.queue[0];
-  const bar = root.querySelector<HTMLElement>('[data-live="progress"] i');
-  if (bar && cur) {
-    const t = actionTimeMsSafe();
-    bar.style.width = `${Math.min(100, (s.progressMs / t) * 100).toFixed(1)}%`;
+  if (cur) {
+    const w = `${Math.min(100, (s.progressMs / actionTimeMsSafe()) * 100).toFixed(1)}%`;
+    for (const bar of root.querySelectorAll<HTMLElement>('[data-live="progress"] i')) bar.style.width = w;
   }
   const cr = root.querySelector<HTMLElement>('[data-live="credits"]');
   if (cr) cr.textContent = `${fmt(s.credits)} CR`;
-  const tl = root.querySelector<HTMLElement>('[data-live="timeleft"]');
-  if (tl && cur?.durationMs != null) tl.textContent = duration(cur.durationMs - cur.elapsedMs);
+  if (cur?.durationMs != null) for (const tl of root.querySelectorAll<HTMLElement>('[data-live="timeleft"]')) tl.textContent = duration(cur.durationMs - cur.elapsedMs);
 }
 
 const actionTimeMsSafe = (): number => (store.state.queue[0] ? actionTimeMs(store.state, store.state.queue[0]) : 1);
@@ -242,6 +240,14 @@ function onClick(e: MouseEvent): void {
   const d = el.dataset;
   const item = d.item ?? '';
   switch (d.act) {
+    case 'skill-toggle': {
+      const id = d.skill as typeof ui.openSkill;
+      const route = ({ mining: 'mining', refining: 'refining', crafting: 'crafting', trading: 'stall' } as const)[id!];
+      // First tap opens the skill (and its screen); tapping it again on its screen closes the list.
+      ui.openSkill = ui.openSkill === id && ui.route === route ? null : id;
+      ui.route = route;
+      break;
+    }
     case 'route':
       ui.route = d.to as Route;
       window.scrollTo(0, 0);
@@ -259,7 +265,7 @@ function onClick(e: MouseEvent): void {
       const cur = s.queue[0];
       if (cur) s.colony = cur.colony;
       ui.mapSite = null;
-      ui.route = cur ? ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'stall', assemble: 'hangar' } as const)[cur.kind] : 'mining';
+      ui.route = cur ? ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'stall', assemble: 'crafting' } as const)[cur.kind] : 'mining';
       break;
     }
     case 'city-tab':
@@ -375,6 +381,12 @@ function onClick(e: MouseEvent): void {
     // ----- Hangar and launching -----
     case 'hangar-slot':
       ui.hangarSlot = d.slot!;
+      break;
+    case 'build-slot':
+      ui.hangarSlot = d.slot!;
+      ui.route = 'crafting';
+      ui.openSkill = 'crafting';
+      requestAnimationFrame(() => document.getElementById('ship-assembly')?.scrollIntoView({ block: 'start' }));
       break;
     case 'pay-repairs': {
       const r = payRepairs(s);
@@ -513,6 +525,9 @@ export function start(container: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   ui.dev = import.meta.env.DEV || params.get('dev') === '1' || (window as { __DEEPCORE_DEV__?: boolean }).__DEEPCORE_DEV__ === true;
   load();
+  // Open the sidebar on the skill that's working.
+  const cur = store.state.queue[0];
+  if (cur && cur.kind !== 'assemble') ui.openSkill = ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'trading' } as const)[cur.kind];
   render();
   showReturnScreen();
   document.addEventListener('click', onClick);

@@ -24,16 +24,17 @@ function recipeLine(s: GameState, recipe: Readonly<Record<string, number>>): str
     .join(' + ');
 }
 
-function slotTile(s: GameState, id: PartSlot | SystemId, sys: boolean): string {
-  const sel = ui.hangarSlot === id;
+function slotTile(s: GameState, id: PartSlot | SystemId, sys: boolean, toWorkshop = false): string {
+  const sel = !toWorkshop && ui.hangarSlot === id;
+  const act = toWorkshop ? 'build-slot' : 'hangar-slot';
   if (sys) {
     const def = SYSTEMS.find((x) => x.id === id)!;
     const on = s.ship.systems.includes(def.id);
-    return `<button class="partslot${sel ? ' on' : ''}${on ? ' done' : ''}" data-act="hangar-slot" data-slot="${id}"><small>System</small><span>${esc(def.name)}</span><em>${on ? 'Installed' : 'Not installed'}</em></button>`;
+    return `<button class="partslot${sel ? ' on' : ''}${on ? ' done' : ''}" data-act="${act}" data-slot="${id}"><small>System</small><span>${esc(def.name)}</span><em>${on ? 'Installed' : 'Not installed'}</em></button>`;
   }
   const def = PARTS.find((p) => p.id === id)!;
   const part = s.ship.parts[def.id];
-  return `<button class="partslot${sel ? ' on' : ''}${part ? ' done' : ''}" data-act="hangar-slot" data-slot="${id}">
+  return `<button class="partslot${sel ? ' on' : ''}${part ? ' done' : ''}" data-act="${act}" data-slot="${id}">
     <small>${esc(def.name)}${def.required ? ' · needed' : ''}</small>
     <span>${part ? `${TIERS[part.tier].name} · q${part.quality}` : 'Empty'}</span>
     ${part ? `<i class="qbar"><b style="width:${part.quality}%"></b></i>` : '<em>Not built</em>'}
@@ -79,7 +80,7 @@ function launchPanel(s: GameState): string {
   const fuelNeed = tripFuel(s, trip);
   const fuelHave = countItem(s.inventory, 'fuel');
   const missing = missingRequired(s);
-  return `<section class="panel launchpanel">
+  return `<section class="panel launchpanel side-launch">
     <div class="panel-h"><span>Flight deck</span><span class="num">${s.ship.launches} launch${s.ship.launches === 1 ? '' : 'es'} · ${s.ship.crashes} crash${s.ship.crashes === 1 ? '' : 'es'}</span></div>
     <div class="duo">
       <div class="stat"><small>Ship rating</small><b class="num">${Math.round(shipRating(s))}</b></div>
@@ -97,6 +98,21 @@ function launchPanel(s: GameState): string {
   </section>`;
 }
 
+/** Ship assembly, shown in the Workshop (Crafting): parts, systems and the selected part's tiers. */
+export function shipBuildSection(s: GameState): string {
+  if (!s.oil.hangar)
+    return `<p class="note">Ship parts are built here once the Authority opens a hangar bay to you (oil depot step 2, City Center → Mission desk).</p>`;
+  return `<div class="hangargrid">
+      <section>
+        <div class="partslots">${PARTS.map((p) => slotTile(s, p.id, false)).join('')}</div>
+        <h3 class="kicker amber-k">Ship systems</h3>
+        <div class="partslots">${SYSTEMS.map((x) => slotTile(s, x.id, true)).join('')}</div>
+        <p class="dim">Arrival odds with today's parts: <b class="amber-t">${pct(arrivalChance(s, 'abandoned'))}</b> · launch from the <button class="linkbtn" data-act="route" data-to="hangar">Hangar</button>.</p>
+      </section>
+      <aside class="panel slotpanel">${slotDetail(s)}</aside>
+    </div>`;
+}
+
 export function hangarScreen(s: GameState): string {
   if (!s.oil.hangar)
     return `${banner('Deepcore Colony // Bay 02', 'Hangar')}
@@ -110,11 +126,11 @@ export function hangarScreen(s: GameState): string {
     <div class="hangargrid">
       <section>
         <h2>Exterior parts</h2>
-        <div class="partslots">${PARTS.map((p) => slotTile(s, p.id, false)).join('')}</div>
+        <div class="partslots">${PARTS.map((p) => slotTile(s, p.id, false, true)).join('')}</div>
         <h2>Systems</h2>
-        <div class="partslots">${SYSTEMS.map((x) => slotTile(s, x.id, true)).join('')}</div>
-        ${launchPanel(s)}
+        <div class="partslots">${SYSTEMS.map((x) => slotTile(s, x.id, true, true)).join('')}</div>
+        <p class="dim">Parts are built in the Workshop. <button class="btn ghost sm" data-act="route" data-to="crafting">Build or upgrade parts</button></p>
       </section>
-      <aside class="panel slotpanel">${slotDetail(s)}</aside>
+      ${launchPanel(s)}
     </div>`;
 }
