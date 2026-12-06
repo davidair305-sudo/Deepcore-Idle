@@ -184,7 +184,7 @@ export function craftingScreen(s: GameState): string {
     <h2>Gems and jewelry</h2><div class="cards">${CRAFTABLES.filter((c) => c.kind === 'jewelry').map((c) => card(c.id)).join('')}</div>`;
 }
 
-// ---------- Trade ring (mood board "Your stall") ----------
+// ---------- Trade (clarity pass: one list of goods, a stall strip, sell now) ----------
 
 function oilTokenStat(s: GameState): string {
   const step = currentOilStep(s);
@@ -192,88 +192,85 @@ function oilTokenStat(s: GameState): string {
   return `<div class="stat wide"><small>Oil depot mission · stall token</small><b class="num cyan-t">${fmt(s.oil.sales)} / ${fmt(step.salesValue)} CR sold</b><span class="thin"><i style="width:${Math.min(100, (s.oil.sales / step.salesValue) * 100)}%"></i></span></div>`;
 }
 
-function stallTab(s: GameState): string {
+/** One stall slot: the ware, its price slider and what that price means. */
+function stallSlot(s: GameState, i: number): string {
+  const w = s.stall[i];
+  if (!w) return `<div class="slot empty"><span class="pix">${i + 1}</span><span class="dim">Empty slot</span><small class="dim">Use “Put on stall” below</small></div>`;
+  const tl = level(s, 'trading');
+  const n = countItem(s.inventory, w.item);
+  const q = qualitiesOf(s.inventory, w.item, w.pick)[0] ?? 1;
+  const each = marketValue(s.colony, w.item, q) * w.price;
+  const speed = saleSpeed(w.price, tl);
+  const pct100 = Math.round(w.price * 100);
+  return `<div class="slot${n ? '' : ' out'}">
+    <div class="slot-h"><span class="pix">${i + 1}</span>${itemIcon(w.item)}<b>${esc(getItem(w.item).name)}</b><span class="num dim">×${fmt(n)}</span></div>
+    <label class="slider"><span class="sr">Price for ${esc(getItem(w.item).name)}</span>
+      <input type="range" min="25" max="300" step="5" value="${pct100}" data-act="price" data-item="${w.item}"></label>
+    <div class="slot-price"><b class="num amber-t">${money(each)} cr</b><span>${pct100}% of market · ${speed >= 1.005 ? `sells ${speed.toFixed(1)}× faster` : speed <= 0.995 ? `sells ${(1 / speed).toFixed(1)}× slower` : 'normal speed'}</span></div>
+    <div class="slot-btns">
+      <button class="btn ghost sm" data-act="ware-up" data-item="${w.item}" ${i === 0 ? 'disabled' : ''} aria-label="Sell earlier">◀</button>
+      <button class="btn ghost sm" data-act="ware-reset" data-item="${w.item}">100%</button>
+      <button class="btn ghost sm" data-act="ware-down" data-item="${w.item}" ${i === s.stall.length - 1 ? 'disabled' : ''} aria-label="Sell later">▶</button>
+      <button class="btn ghost sm" data-act="unlist" data-item="${w.item}" aria-label="Take ${esc(getItem(w.item).name)} off the stall">✕</button>
+    </div>
+  </div>`;
+}
+
+function kitSection(s: GameState): string {
+  const rank = rankForRep(s.rep[s.colony]);
+  const rows = KITS.filter((k) => k.price > 0)
+    .map((k) => {
+      const own = s.kits.includes(k.id);
+      const btn = own
+        ? '<span class="cyan-t">Owned</span>'
+        : rank < KIT_TRADER_RANK
+          ? `<span class="dim">Rank ${KIT_TRADER_RANK}</span>`
+          : `<button class="btn ${s.credits >= k.price ? 'amber' : 'ghost'} sm" data-act="buykit" data-kit="${k.id}" ${s.credits < k.price ? 'disabled' : ''}>Buy</button>`;
+      return `<tr><td>${esc(k.name)}</td><td class="n">×${k.yieldMultiplier}</td><td class="n">${k.miningLevel}</td><td class="n">${fmt(k.price)}</td><td>${btn}</td></tr>`;
+    })
+    .join('');
+  return `<h2>Kit trader</h2>
+    <p class="note">Mining kits raise your yield; the best one you can use is equipped automatically.${rank < KIT_TRADER_RANK ? ` The trader deals with rank ${KIT_TRADER_RANK} miners here (you're rank ${rank}).` : ''}</p>
+    <div class="scroll"><table><thead><tr><th>Kit</th><th>Yield</th><th>Mining</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+export function stallScreen(s: GameState): string {
+  const c = getColony(s.colony);
   const tl = level(s, 'trading');
   const cur = currentWare(s);
   const open = running(s, 'sell');
   const est = cur ? perHour(saleTimeMs(s)) * marketValue(s.colony, cur.item, qualitiesOf(s.inventory, cur.item, cur.pick)[0] ?? 1) * cur.price : 0;
-  const avgSpeed = s.stall.length ? s.stall.reduce((a, w) => a + saleSpeed(w.price, tl), 0) / s.stall.length : 0;
-  const customers = open ? Math.max(2, Math.round(3 + avgSpeed * 5)) : 2;
+  const customers = open ? Math.max(2, Math.round(3 + (s.stall.length ? s.stall.reduce((a, w) => a + saleSpeed(w.price, tl), 0) / s.stall.length : 0) * 5)) : 2;
+  const slots = Array.from({ length: MAX_WARES }, (_, i) => stallSlot(s, i)).join('');
 
-  // Inventory grid: tap an item, then put it on the stall.
   const ids = Object.keys(s.inventory);
-  const sel = ui.stallItem && ids.includes(ui.stallItem) ? ui.stallItem : (ids[0] ?? null);
-  const grid = ids
+  const rows = ids
     .map((id) => {
+      const n = countItem(s.inventory, id);
+      const q = qualitiesOf(s.inventory, id, 'lowest')[0] ?? 1;
       const listed = s.stall.some((w) => w.item === id);
-      return `<button class="tile${id === sel ? ' sel' : ''}" data-act="stall-pick" data-item="${id}">${listed ? '<span class="tag amber">On stall</span>' : ''}${iconBox(id)}<span>${esc(getItem(id).name)}</span><b class="num cyan-t">×${fmt(countItem(s.inventory, id))}</b></button>`;
+      const amt = Math.min(n, ui.amounts[id] ?? n);
+      const put = listed
+        ? '<span class="tag amber">On stall</span>'
+        : `<button class="btn ghost sm" data-act="list" data-item="${id}" ${s.stall.length >= MAX_WARES ? 'disabled title="All 6 slots are full"' : ''}>Put on stall</button>`;
+      const sellNow = c.hasBroker
+        ? `<span class="sellnow"><label class="sr" for="amt-${id}">How many ${esc(getItem(id).name)} to sell now</label><input class="amt" id="amt-${id}" type="number" min="1" max="${n}" value="${amt}" data-act="amount" data-item="${id}"><button class="btn ghost sm" data-act="broker" data-item="${id}">Sell now</button></span>`
+        : '';
+      return `<tr><td>${iconBox(id)} ${esc(getItem(id).name)}</td><td class="n">${fmt(n)}</td><td>${qualityLabel(s.inventory[id])}</td><td class="n">${money(marketValue(s.colony, id, q))}</td><td><div class="acts">${put}${sellNow}</div></td></tr>`;
     })
     .join('');
-
-  let panel = '<p class="note">Your hold is empty. Mine something first.</p>';
-  if (sel) {
-    const w = s.stall.find((x) => x.item === sel);
-    const q = qualitiesOf(s.inventory, sel, w?.pick ?? 'lowest')[0] ?? 1;
-    const price = w?.price ?? 1;
-    const each = marketValue(s.colony, sel, q) * price;
-    const speed = saleSpeed(price, tl);
-    panel = `<div class="ihead">${iconBox(sel)}<div><small class="kicker">${getItem(sel).kind} · you have ${fmt(countItem(s.inventory, sel))}</small><h3 class="pix">${esc(getItem(sel).name)}</h3></div></div>
-      <p class="dim">${qualityLabel(s.inventory[sel])} · next unit sold is quality ${q}</p>
-      <small class="kicker">Your price per unit</small>
-      <div class="price"><b class="num amber-t">${money(each)} CR</b><span class="num">${Math.round(price * 100)}% · ${speed.toFixed(2)}× speed</span></div>
-      ${w ? `<label class="slider"><span class="sr">Price</span><input type="range" min="25" max="300" step="5" value="${Math.round(price * 100)}" data-act="price" data-item="${sel}"></label>
-        <p class="dim">Market price is 100%. Lower prices sell faster.</p>
-        <div class="acts"><button class="btn ghost sm" data-act="ware-reset" data-item="${sel}">Market price</button><button class="btn ghost sm" data-act="ware-up" data-item="${sel}">Sell sooner</button><button class="btn ghost sm" data-act="ware-down" data-item="${sel}">Sell later</button></div>
-        <button class="btn ghost wide" data-act="unlist" data-item="${sel}">Take off stall</button>`
-        : `<p class="dim">Market price is 100%. Put it on the stall, then slide the price.</p>
-        <button class="btn amber wide" data-act="list" data-item="${sel}" ${s.stall.length >= MAX_WARES ? 'disabled' : ''}>${s.stall.length >= MAX_WARES ? 'All 6 slots are full' : 'Put on stall'}</button>`}`;
-  }
-
-  const order = s.stall.length
-    ? `<ol class="order">${s.stall.map((w) => `<li class="${countItem(s.inventory, w.item) ? '' : 'empty'}">${itemIcon(w.item)} ${esc(getItem(w.item).name)} <span class="num">${Math.round(w.price * 100)}%</span></li>`).join('')}</ol>`
-    : '';
-
-  return `<div class="scene-box">${tradeRingScene(s.stall.map((w) => (p: Px, x: number, y: number) => drawItem(p, w.item, x, y)), customers, open)}</div>
-    <div class="stats">
-      ${actionButtons(s, 'sell', 'stall', s.stall.length && cur ? null : 'Add wares to open')}
-      <div class="stat"><small>Est. sales</small><b class="num">${fmt(est)} CR/H</b></div>
-      <div class="stat"><small>Customers browsing</small><b class="num">${open ? customers : 0}</b></div>
+  const banner2 = banner(`${colonyLabel(s.colony)} // Trade ring`, 'Market', [open ? 'Your stall earns' : 'Your stall would earn', `${fmt(est)} CR/H`], tradeRingScene(s.stall.map((w) => (p: Px, x: number, y: number) => drawItem(p, w.item, x, y)), customers, open));
+  return `${banner2}
+    <section class="stallbar">
+      <div class="stallbar-h"><div><h2>Your stall</h2><p class="dim">Sells one item at a time, slot 1 first. Each sale also earns reputation here.</p></div>
+        <div class="stallbar-go">${actionButtons(s, 'sell', 'stall', s.stall.length && cur ? null : 'Put goods on the stall first')}</div></div>
+      <div class="slots">${slots}</div>
       ${oilTokenStat(s)}
-    </div>
-    <div class="stallgrid">
-      <section><div class="row-h"><h2>Inventory</h2><span class="dim">Tap an item, then put it on the stall. ${s.stall.length}/${MAX_WARES} slots used.</span></div>
-        <div class="tiles">${grid}</div>
-        ${order ? `<h2>Selling order</h2><p class="dim">One unit at a time, top first. Normal-speed price at your Trading level: ${pct(normalSpeedPrice(tl))}.</p>${order}` : ''}
-      </section>
-      <aside class="panel selpanel">${panel}</aside>
-    </div>`;
-}
-
-function brokerTab(s: GameState): string {
-  const c = getColony(s.colony);
-  if (!c.hasBroker) return `<p class="note">Only Deepcore Colony has a broker.</p>`;
-  return `<p class="note">The broker pays instantly: 60% of value in credits, plus 20% as Authority reputation. The worst-quality units go first.</p>${cashOutTable(s, 'broker')}`;
-}
-
-function kitsTab(s: GameState): string {
-  const rank = rankForRep(s.rep[s.colony]);
-  if (rank < KIT_TRADER_RANK) return `<p class="note">The kit trader only deals with rank ${KIT_TRADER_RANK} miners in ${esc(getColony(s.colony).shortName)}. You're rank ${rank}.</p>`;
-  return `<div class="cards">${KITS.filter((k) => k.price > 0)
-    .map((k) => {
-      const own = s.kits.includes(k.id);
-      return `<article class="card${own ? ' on' : ''}"><h3>${esc(k.name)}</h3><p class="num">×${k.yieldMultiplier} yield · Mining ${k.miningLevel}</p><p class="dim">${fmt(k.price)} cr</p>
-        <button class="btn ${own ? 'ghost' : 'amber'}" data-act="buykit" data-kit="${k.id}" ${own || s.credits < k.price ? 'disabled' : ''}>${own ? 'Owned' : 'Buy'}</button></article>`;
-    })
-    .join('')}</div>`;
-}
-
-export function stallScreen(s: GameState): string {
-  const list: ['stall' | 'broker' | 'kits', string][] = [['stall', 'Your stall'], ['kits', 'Kit trader']];
-  if (getColony(s.colony).hasBroker) list.splice(1, 0, ['broker', 'Broker']);
-  const tab = list.some(([t]) => t === ui.tradeTab) ? ui.tradeTab : 'stall';
-  const body = tab === 'stall' ? stallTab(s) : tab === 'broker' ? brokerTab(s) : kitsTab(s);
-  return `${banner(`${colonyLabel(s.colony)} // Trade ring`, 'Trade ring', ['Normal-speed price', pct(normalSpeedPrice(level(s, 'trading')))])}
-    ${tabs('trade-tab', tab, list)}${body}`;
+    </section>
+    <h2>Your goods</h2>
+    <p class="note">Put goods on the stall to sell at your price (slower, more credits). ${c.hasBroker ? '<b>Sell now</b> pays 60% of value instantly through the broker.' : 'Only Deepcore Colony has a broker for instant sales.'} To trade goods for standing instead, present them at City Center.</p>
+    ${ids.length ? `<div class="scroll"><table class="goods"><thead><tr><th>Item</th><th>Qty</th><th>Quality</th><th>Price here</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">Nothing to sell yet. Mine something first.</p>'}
+    ${kitSection(s)}`;
 }
 
 // ---------- City Center (mood board "City Center") ----------

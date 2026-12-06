@@ -577,3 +577,28 @@ button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunme
 
 .fuelhelp { background: var(--void); border-left: 3px solid var(--cyan); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
 .fuelhelp p { margin: 0; }
+
+/* ================= Clarity pass: Trade ================= */
+.stallbar { background: var(--hull); border-top: 2px solid var(--amber); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; clip-path: var(--cut); }
+.stallbar-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
+.stallbar-h h2 { margin: 0 0 4px; }
+.stallbar-h p { margin: 0; font-size: 13px; }
+.stallbar-go .btn { min-width: 160px; }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.slot { background: var(--steel); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; border-left: 3px solid var(--amber); }
+.slot.empty { border-left-color: var(--gunmetal); background: var(--void); justify-content: center; min-height: 120px; }
+.slot.out { opacity: 0.6; }
+.slot .pix { color: var(--cyan); font-size: 14px; }
+.slot-h { display: flex; align-items: center; gap: 8px; }
+.slot-h .ic { width: 20px; height: 20px; }
+.slot-h b { flex: 1; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-price { display: flex; flex-direction: column; font-size: 12px; color: var(--plate); }
+.slot-price b { font-size: 22px; line-height: 1.1; }
+.slot-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.slot-btns .btn.sm { min-height: 32px; padding: 2px; }
+.slot .slider input { height: 28px; }
+.goods td { vertical-align: middle; }
+.sellnow { display: inline-flex; gap: 4px; align-items: center; }
+.sellnow .amt { width: 76px; }
+@media (max-width: 1000px) { .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .slots { grid-template-columns: minmax(0, 1fr); } .slot.empty { min-height: 56px; } }
