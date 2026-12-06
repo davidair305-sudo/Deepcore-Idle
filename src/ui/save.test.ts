@@ -52,6 +52,17 @@ describe('save files', () => {
     expect(s.queueSlots).toBe(3);
   });
 
+  it('keeps the ship and drops bad parts', () => {
+    const s = normalizeState({
+      ship: { parts: { hull: { tier: 'basic', quality: 12.4 }, wings: { tier: 'mythic', quality: 90 } }, systems: ['shiftScheduler', 'warpDrive'], repairBill: 500, robot: true },
+    });
+    expect(s.ship.parts).toEqual({ hull: { tier: 'basic', quality: 12 } });
+    expect(s.ship.systems).toEqual(['shiftScheduler']);
+    expect(s.queueSlots).toBe(2);
+    expect(s.ship.repairBill).toBe(500);
+    expect(s.ship.robot).toBe(true);
+  });
+
   it('refuses things that are not saves, or from a newer version', () => {
     expect(parseSave('not json').ok).toBe(false);
     expect(parseSave('[1,2]').ok).toBe(false);

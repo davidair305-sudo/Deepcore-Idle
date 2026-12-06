@@ -200,7 +200,7 @@ function onClick(e: MouseEvent): void {
       const cur = s.queue[0];
       if (cur) s.colony = cur.colony;
       ui.mapSite = null;
-      ui.route = cur ? ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'stall' } as const)[cur.kind] : 'mining';
+      ui.route = cur ? ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'stall', assemble: 'hangar' } as const)[cur.kind] : 'mining';
       break;
     }
     case 'city-tab':

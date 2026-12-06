@@ -2,9 +2,10 @@ import type { ColonyId, SkillId } from '../data/types';
 import { HOME_COLONY } from '../data/world';
 import type { Inventory, PickOrder } from './inventory';
 import type { Ware } from './stall';
+import type { PartSlot, SystemId, Tier } from '../data/ship';
 
-/** `sell` runs the market stall (decision D14). */
-export type ActionKind = 'mine' | 'refine' | 'craft' | 'sell';
+/** `sell` runs the market stall (decision D14); `assemble` builds a ship part in the hangar (docs/SHIP.md). */
+export type ActionKind = 'mine' | 'refine' | 'craft' | 'sell' | 'assemble';
 
 /** One step of the action queue. The first step in the queue is the one running. */
 export interface QueueStep {
@@ -56,7 +57,31 @@ export interface GameState {
   oil: OilProgress;
   /** Each colony's task board for the current 8 h window (generated when first viewed). */
   boards: Partial<Record<ColonyId, ContractBoard>>;
+  /** The starship (docs/SHIP.md). */
+  ship: ShipState;
 }
+
+export interface InstalledPart {
+  tier: Tier;
+  quality: number;
+}
+
+export interface ShipState {
+  parts: Partial<Record<PartSlot, InstalledPart>>;
+  systems: SystemId[];
+  /** Unpaid repairs after a crash, credits. No launching until it's 0. */
+  repairBill: number;
+  /** Reached the abandoned colony: the v0.1 ending (decision D19). */
+  arrived: boolean;
+  launches: number;
+  crashes: number;
+  /** Prestige robot: +25% speed on every action (decision D7). */
+  robot: boolean;
+  /** The prestige reward has been given. */
+  awarded: boolean;
+}
+
+export const newShip = (): ShipState => ({ parts: {}, systems: [], repairBill: 0, arrived: false, launches: 0, crashes: 0, robot: false, awarded: false });
 
 export interface Contract {
   readonly item: string;
@@ -101,6 +126,7 @@ export function newGame(): GameState {
     stall: [],
     oil: { step: 0, sales: 0, token: false, hangar: false, oilDepot: false },
     boards: {},
+    ship: newShip(),
   };
 }
 

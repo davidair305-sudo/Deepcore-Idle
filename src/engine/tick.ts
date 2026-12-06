@@ -19,6 +19,12 @@ import { rollBarQuality, rollCraftQuality, rollOreQuality } from './qualityRules
 import { rollRandomEvent, type RandomEvent } from './randomEvents';
 import type { Rng } from './rng';
 import { colonyFee } from './reputation';
+import { parseAssembly } from '../data/ship';
+import { getItem } from '../data/items';
+import { checkPrestige } from './ship';
+
+/** Crafting XP for assembling: half the value of the parts used. */
+export const ASSEMBLY_XP_SHARE = 0.5;
 import { sellOne, tradingXpForSale } from './stall';
 import { recordSale } from './contracts';
 import { mineKey, type GameState, type QueueStep } from './state';
@@ -31,7 +37,9 @@ export type GameEvent =
   | { type: 'stepDone'; target: string; made: number }
   | { type: 'stepStopped'; target: string; reason: string }
   | { type: 'random'; event: RandomEvent }
-  | { type: 'gem'; quality: number };
+  | { type: 'gem'; quality: number }
+  | { type: 'assembled'; target: string; quality: number }
+  | { type: 'prestige' };
 
 export interface AdvanceResult {
   events: GameEvent[];
@@ -83,8 +91,10 @@ export function advance(s: GameState, ms: number, rng: Rng): AdvanceResult {
     s.progressMs = 0;
     result.actions++;
     completeAction(s, step, rng, result);
-    if (step.durationMs != null && step.elapsedMs >= step.durationMs) finishStep(s, step, result);
+    // An assembly step builds one part, then the queue moves on.
+    if (step.kind === 'assemble' || (step.durationMs != null && step.elapsedMs >= step.durationMs)) finishStep(s, step, result);
   }
+  if (checkPrestige(s)) result.events.push({ type: 'prestige' });
   return result;
 }
 
@@ -122,6 +132,7 @@ function completeAction(s: GameState, step: QueueStep, rng: Rng, result: Advance
   if (step.kind === 'mine') mine(s, step, getOre(step.target)!, rng, result);
   else if (step.kind === 'refine') refine(s, step, rng, result);
   else if (step.kind === 'craft') craft(s, step, rng, result);
+  else if (step.kind === 'assemble') assemble(s, step, rng, result);
   else sell(s, step, result);
 
   const ev = rollRandomEvent(s, step, rng);
@@ -165,6 +176,25 @@ function sell(s: GameState, step: QueueStep, result: AdvanceResult): void {
   result.sales += sale.credits;
   recordSale(s, sale.credits);
   gainXp(s, 'trading', tradingXpForSale(sale.credits), result);
+}
+
+/** Build a ship part or system: pay the fee, use the inputs, roll quality, install it. */
+function assemble(s: GameState, step: QueueStep, rng: Rng, result: AdvanceResult): void {
+  const a = parseAssembly(step.target)!;
+  const taken = removeRecipe(s.inventory, a.recipe, 1, step.pick)!;
+  s.credits -= a.fee;
+  const inputValue = Object.entries(a.recipe).reduce((sum, [id, n]) => sum + getItem(id).value * n, 0);
+  step.done++;
+  gainXp(s, 'crafting', inputValue * ASSEMBLY_XP_SHARE, result);
+  if (a.kind === 'system') {
+    s.ship.systems.push(a.id);
+    s.queueSlots = 1 + s.ship.systems.length;
+    result.events.push({ type: 'assembled', target: step.target, quality: 100 });
+    return;
+  }
+  const { quality } = rollCraftQuality(averageQualityOf(Object.values(taken)), level(s, 'crafting'), a.craftingLevel, rng);
+  s.ship.parts[a.slot] = { tier: a.tier, quality };
+  result.events.push({ type: 'assembled', target: step.target, quality });
 }
 
 function craft(s: GameState, step: QueueStep, rng: Rng, result: AdvanceResult): void {

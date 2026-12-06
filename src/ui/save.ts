@@ -1,5 +1,6 @@
 import type { ColonyId, SkillId } from '../data/types';
 import { COLONIES } from '../data/world';
+import { PARTS, SYSTEMS, TIERS, type Tier } from '../data/ship';
 import { newGame, type ActionKind, type GameState } from '../engine/state';
 
 // Save files (PLAN.md A3): versioned, migrated forward, validated field by
@@ -59,7 +60,7 @@ export function normalizeState(raw: unknown): GameState {
       if (Object.keys(clean).length) s.inventory[item] = clean;
     }
   if (Array.isArray(raw.kits)) s.kits = [...new Set(['starterKit', ...raw.kits.filter((k): k is string => typeof k === 'string')])];
-  const kinds: ActionKind[] = ['mine', 'refine', 'craft', 'sell'];
+  const kinds: ActionKind[] = ['mine', 'refine', 'craft', 'sell', 'assemble'];
   if (Array.isArray(raw.queue))
     s.queue = raw.queue
       .filter((q): q is Record<string, unknown> => isObj(q) && kinds.includes(q.kind as ActionKind) && typeof q.target === 'string')
@@ -92,6 +93,23 @@ export function normalizeState(raw: unknown): GameState {
       oilDepot: raw.oil.oilDepot === true,
     };
   if (isObj(raw.boards)) s.boards = raw.boards as GameState['boards'];
+  if (isObj(raw.ship)) {
+    const sh = raw.ship;
+    if (isObj(sh.parts))
+      for (const p of PARTS) {
+        const v = sh.parts[p.id];
+        if (isObj(v) && typeof v.tier === 'string' && v.tier in TIERS) s.ship.parts[p.id] = { tier: v.tier as Tier, quality: Math.max(1, Math.min(100, Math.round(num(v.quality, 1)))) };
+      }
+    if (Array.isArray(sh.systems)) s.ship.systems = SYSTEMS.map((x) => x.id).filter((id) => (sh.systems as unknown[]).includes(id));
+    s.ship.repairBill = Math.max(0, num(sh.repairBill, 0));
+    s.ship.arrived = sh.arrived === true;
+    s.ship.launches = Math.max(0, Math.floor(num(sh.launches, 0)));
+    s.ship.crashes = Math.max(0, Math.floor(num(sh.crashes, 0)));
+    s.ship.robot = sh.robot === true;
+    s.ship.awarded = sh.awarded === true;
+  }
+  // Queue slots follow the installed systems.
+  s.queueSlots = Math.max(s.queueSlots, 1 + s.ship.systems.length);
   return s;
 }
 

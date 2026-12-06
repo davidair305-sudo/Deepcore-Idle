@@ -14,6 +14,8 @@ export const ORES: readonly Ore[] = [
   { id: 'cryolite', name: 'Cryolite', kind: 'ore', miningLevel: 65, yield: 0.3, xp: 40, value: 12, use: 'Coolant' },
   { id: 'palladium', name: 'Palladium', kind: 'ore', miningLevel: 75, yield: 0.22, xp: 50, value: 45, use: 'Electronics, jewelry' },
   { id: 'nullstone', name: 'Nullstone', kind: 'ore', miningLevel: 85, yield: 0.1, xp: 75, value: 1, use: 'Joke ore: XP and bragging rights' },
+  // docs/SHIP.md section 3: the oil fields open with the oil depot.
+  { id: 'crudeOil', name: 'Crude oil', kind: 'ore', miningLevel: 10, yield: 1.0, xp: 8, value: 2, use: 'Refined into ship fuel', needsOilDepot: true },
 ];
 
 // GDD "Data tables" → Bars.
@@ -23,6 +25,7 @@ export const BARS: readonly Bar[] = [
   { id: 'cobaltSteel', name: 'Cobalt Steel bar', kind: 'bar', refiningLevel: 30, recipe: { steel: 1, cobalt: 2 }, xp: 45, value: 104 },
   { id: 'ferroTitanium', name: 'Ferro-Titanium bar', kind: 'bar', refiningLevel: 50, recipe: { titanium: 2, ferrocite: 1 }, xp: 70, value: 110 },
   { id: 'gravsteel', name: 'Gravsteel bar', kind: 'bar', refiningLevel: 70, recipe: { palladium: 1, gravium: 2 }, xp: 110, value: 210 },
+  { id: 'fuel', name: 'Ship fuel', kind: 'bar', refiningLevel: 10, recipe: { crudeOil: 2 }, xp: 12, value: 8, needsOilDepot: true },
 ];
 
 // Value comes from the v9 prototype; the GDD doesn't list it yet (PLAN.md B4).

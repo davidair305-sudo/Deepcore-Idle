@@ -80,8 +80,8 @@ function generateOffers(s: GameState, colony: ColonyId, window: number): Contrac
   const rl = levelForXp(s.xp.refining);
   // Only things the player can already make there.
   const pool: [string, number][] = [
-    ...ORES.filter((o) => c.ores.includes(o.id) && o.miningLevel <= ml).map((o): [string, number] => [o.id, ORE_CONTRACT_AMOUNT]),
-    ...BARS.filter((b) => c.bars.includes(b.id) && b.refiningLevel <= rl).map((b): [string, number] => [b.id, BAR_CONTRACT_AMOUNT]),
+    ...ORES.filter((o) => c.ores.includes(o.id) && o.miningLevel <= ml && !o.needsOilDepot).map((o): [string, number] => [o.id, ORE_CONTRACT_AMOUNT]),
+    ...BARS.filter((b) => c.bars.includes(b.id) && b.refiningLevel <= rl && !b.needsOilDepot).map((b): [string, number] => [b.id, BAR_CONTRACT_AMOUNT]),
   ];
   const rng = seededRng(window * 7919 + c.id.length * 104729 + c.id.charCodeAt(0));
   const offers: Contract[] = [];

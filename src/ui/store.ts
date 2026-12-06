@@ -57,6 +57,10 @@ export function describeEvent(e: GameEvent): { text: string; tone: LogEntry['ton
       return { text: e.event.text, tone: e.event.good ? 'good' : 'bad' };
     case 'gem':
       return { text: `Found a ${getItem('roughGem').name.toLowerCase()} (quality ${e.quality})`, tone: 'good' };
+    case 'assembled':
+      return { text: `Hangar: ${targetName(e)} installed${e.target.startsWith('system:') ? '' : ` (quality ${e.quality})`}`, tone: 'good' };
+    case 'prestige':
+      return { text: 'The Authority awards you a government vessel and a work robot!', tone: 'good' };
   }
 }
 

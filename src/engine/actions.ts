@@ -1,10 +1,12 @@
 import { BARS, CRAFTABLES, ORES, getItem } from '../data/items';
 import type { Bar, ColonyId, Craftable, Kit, Ore, SkillId } from '../data/types';
-import { KITS, getColony } from '../data/world';
+import { HOME_COLONY, KITS, getColony } from '../data/world';
 import { addItem, averageQualityOf, countItem, removeRecipe, type PickOrder } from './inventory';
 import { npcBarQuality } from './qualityRules';
+import { parseAssembly } from '../data/ship';
+import { miningRigBonus, robotBonus } from './ship';
 import { currentWare, saleTimeMs } from './stall';
-import { colonyFee } from './reputation';
+import { colonyFee, rankForRep } from './reputation';
 import { mineKey, type ActionKind, type GameState, type QueueStep } from './state';
 import { levelForXp } from './xp';
 
@@ -37,7 +39,7 @@ export const getOre = (id: string): Ore | undefined => ORE_BY_ID.get(id);
 export const getBar = (id: string): Bar | undefined => BAR_BY_ID.get(id);
 export const getCraftable = (id: string): Craftable | undefined => CRAFT_BY_ID.get(id);
 
-const SKILL_OF: Record<ActionKind, SkillId> = { mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'trading' };
+const SKILL_OF: Record<ActionKind, SkillId> = { mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'trading', assemble: 'crafting' };
 export const skillOf = (kind: ActionKind): SkillId => SKILL_OF[kind];
 
 export const level = (s: GameState, skill: SkillId): number => levelForXp(s.xp[skill]);
@@ -56,15 +58,21 @@ export function momentum(s: GameState): number {
 }
 
 export function actionTimeMs(s: GameState, step: QueueStep): number {
+  return baseActionTimeMs(s, step) / robotBonus(s);
+}
+
+function baseActionTimeMs(s: GameState, step: QueueStep): number {
   switch (step.kind) {
     case 'mine':
-      return MINE_TIME_MS * (s.buffs.slowed > 0 ? SLOWED_TIME : 1);
+      return (MINE_TIME_MS * (s.buffs.slowed > 0 ? SLOWED_TIME : 1)) / miningRigBonus(s);
     case 'refine':
       return REFINE_TIME_MS / (1 + 0.02 * (level(s, 'refining') - 1));
     case 'craft':
       return CRAFT_TIME_MS / (1 + 0.02 * (level(s, 'crafting') - 1));
     case 'sell':
       return saleTimeMs(s);
+    case 'assemble':
+      return ((parseAssembly(step.target)?.minutes ?? 10) * 60_000) / (1 + 0.02 * (level(s, 'crafting') - 1));
   }
 }
 
@@ -87,6 +95,7 @@ export function blockReason(s: GameState, step: QueueStep): string | null {
     if (!ore) return `${step.target} isn't an ore`;
     if (!colony.ores.includes(ore.id)) return `${ore.name} isn't mined at ${colony.shortName}`;
     if (level(s, 'mining') < ore.miningLevel) return `Needs Mining ${ore.miningLevel}`;
+    if (ore.needsOilDepot && !s.oil.oilDepot) return 'Opens with the oil depot';
     return null;
   }
   if (step.kind === 'refine') {
@@ -94,14 +103,29 @@ export function blockReason(s: GameState, step: QueueStep): string | null {
     if (!bar) return `${step.target} isn't a bar`;
     if (!colony.bars.includes(bar.id)) return `${bar.name} isn't refined at ${colony.shortName}`;
     if (level(s, 'refining') < bar.refiningLevel) return `Needs Refining ${bar.refiningLevel}`;
+    if (bar.needsOilDepot && !s.oil.oilDepot) return 'Opens with the oil depot';
     if (!hasInputs(s, bar.recipe)) return `Out of materials for ${bar.name}`;
     return null;
   }
   if (step.kind === 'sell') return currentWare(s) ? null : 'Your stall is sold out';
+  if (step.kind === 'assemble') return assemblyBlockReason(s, step.target);
   const item = getCraftable(step.target);
   if (!item) return `${step.target} isn't craftable`;
   if (level(s, 'crafting') < item.craftingLevel) return `Needs Crafting ${item.craftingLevel}`;
   if (!hasInputs(s, item.recipe)) return `Out of materials for ${item.name}`;
+  return null;
+}
+
+/** Why a ship part or system can't be assembled now (docs/SHIP.md section 2), or null. */
+export function assemblyBlockReason(s: GameState, target: string): string | null {
+  const a = parseAssembly(target);
+  if (!a) return `${target} isn't a ship part`;
+  if (!s.oil.hangar) return 'You need a hangar bay first';
+  if (a.kind === 'system' && s.ship.systems.includes(a.id)) return `${a.name} is already installed`;
+  if (level(s, 'crafting') < a.craftingLevel) return `Needs Crafting ${a.craftingLevel}`;
+  if (rankForRep(s.rep[HOME_COLONY]) < a.homeRank) return `Needs rank ${a.homeRank} at Deepcore Colony`;
+  if (s.credits < a.fee) return `Needs ${a.fee.toLocaleString('en-US')} cr for the install fee`;
+  if (!hasInputs(s, a.recipe)) return `Out of materials for the ${a.name.toLowerCase()}`;
   return null;
 }
 
@@ -206,4 +230,4 @@ export function npcRefineAll(s: GameState, barId: string, pick: PickOrder = 'low
 
 /** Display name for any step target. */
 export const targetName = (step: Pick<QueueStep, 'target'>): string =>
-  step.target === STALL_TARGET ? 'Market stall' : getItem(step.target).name;
+  step.target === STALL_TARGET ? 'Market stall' : step.target.includes(':') ? (parseAssembly(step.target)?.name ?? step.target) : getItem(step.target).name;

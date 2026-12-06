@@ -1,6 +1,7 @@
 import { getItem } from '../../data/items';
 import { SKILLS, getColony } from '../../data/world';
 import { msToNextBoard } from '../../engine/contracts';
+import { targetName } from '../../engine/actions';
 import { countItem } from '../../engine/inventory';
 import type { GameState } from '../../engine/state';
 import { levelForXp, levelProgress } from '../../engine/xp';
@@ -81,8 +82,8 @@ export function returnScreen(s: GameState, a: Away, now: number): string {
     ...random.filter((e) => !e.good).slice(0, 3).map((e) => `<div class="rs-card bad rs-flip" style="${at()}">${esc(e.text)} <em>Already taken.</em></div>`),
     ...stops.slice(0, 3).map((e) =>
       e.type === 'stepStopped'
-        ? `<div class="rs-card bad rs-flip" style="${at()}">${esc(e.target === 'stall' ? 'Stall' : getItem(e.target).name)} stopped: ${esc(e.reason)}</div>`
-        : `<div class="rs-card good rs-flip" style="${at()}">${esc(e.target === 'stall' ? 'Stall' : getItem(e.target).name)} step finished: ${fmt(e.made)} made</div>`,
+        ? `<div class="rs-card bad rs-flip" style="${at()}">${esc(targetName(e))} stopped: ${esc(e.reason)}</div>`
+        : `<div class="rs-card good rs-flip" style="${at()}">${esc(targetName(e))} step finished: ${fmt(e.made)} made</div>`,
     ),
   ].join('');
 
@@ -103,7 +104,7 @@ export function returnScreen(s: GameState, a: Away, now: number): string {
   const g = nextGoal(s);
   const cur = s.queue[0];
   const timers = [
-    cur ? (cur.durationMs != null ? `Current step ends in ${duration(cur.durationMs - cur.elapsedMs)}` : `Still running: ${cur.kind === 'sell' ? 'your stall' : getItem(cur.target).name}`) : 'Nothing running: pick a new action',
+    cur ? (cur.durationMs != null ? `Current step ends in ${duration(cur.durationMs - cur.elapsedMs)}` : `Still running: ${targetName(cur)}`) : 'Nothing running: pick a new action',
     `New contracts in ${duration(msToNextBoard(now))}`,
   ];
   const colony = getColony(a.colony);

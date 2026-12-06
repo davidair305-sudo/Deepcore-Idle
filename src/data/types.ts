@@ -26,6 +26,8 @@ export interface Ore extends ItemBase {
   /** Mining XP per action (per action, not per ore). */
   readonly xp: number;
   readonly use: string;
+  /** Only minable once the oil depot is open (docs/SHIP.md section 3). */
+  readonly needsOilDepot?: boolean;
 }
 
 export interface Bar extends ItemBase {
@@ -33,6 +35,7 @@ export interface Bar extends ItemBase {
   readonly refiningLevel: number;
   readonly recipe: Recipe;
   readonly xp: number;
+  readonly needsOilDepot?: boolean;
 }
 
 export interface Gem extends ItemBase {

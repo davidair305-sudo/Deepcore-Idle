@@ -1,4 +1,5 @@
 import { ROUGH_GEM } from '../data/items';
+import { parseAssembly } from '../data/ship';
 import { DEPLETION_MAX } from './actions';
 import { addItem, countItem, qualitiesOf, removeItem } from './inventory';
 import type { Rng } from './rng';
@@ -73,6 +74,28 @@ const EVENTS: Record<ActionKind, readonly EventDef[]> = {
     { id: 'steadyHands', text: 'Steady hands: one extra item', good: true, apply: bonusOutput },
     { id: 'toolSlip', text: 'Tool slip: one item scrapped', good: false, apply: (s, step) => loseOutput(s, step, 1) },
   ],
+  assemble: [
+    {
+      id: 'steadyAssembly',
+      text: 'Steady hands on the assembly: +3 quality',
+      good: true,
+      apply: (s, step) => {
+        const a = parseAssembly(step.target);
+        const part = a?.kind === 'part' ? s.ship.parts[a.slot] : undefined;
+        if (part) part.quality = Math.min(100, part.quality + 3);
+      },
+    },
+    {
+      id: 'strippedBolt',
+      text: 'Stripped bolt on the assembly: −3 quality',
+      good: false,
+      apply: (s, step) => {
+        const a = parseAssembly(step.target);
+        const part = a?.kind === 'part' ? s.ship.parts[a.slot] : undefined;
+        if (part) part.quality = Math.max(1, part.quality - 3);
+      },
+    },
+  ],
   sell: [
     { id: 'haggler', text: 'Generous haggler: paid over asking, +credits', good: true, apply: (s) => (s.credits += HAGGLER_CREDITS) },
     { id: 'shortChanged', text: 'Short-changed by a customer', good: false, apply: (s) => (s.credits = Math.max(0, s.credits - SHORT_CHANGED_CREDITS)) },
@@ -84,7 +107,8 @@ export function rollRandomEvent(s: GameState, step: QueueStep, rng: Rng): Random
   if (rng() >= RANDOM_EVENT_CHANCE) return null;
   const good = rng() < GOOD_EVENT_SHARE;
   const pool = EVENTS[step.kind].filter((e) => e.good === good);
-  const def = pool[Math.floor(rng() * pool.length)]!;
+  const def = pool[Math.floor(rng() * pool.length)];
+  if (!def) return null;
   def.apply(s, step);
   return { id: def.id, text: def.text, good: def.good };
 }

@@ -80,7 +80,7 @@ export function have(s: GameState, id: string): string {
   return `${fmt(countItem(s.inventory, id))}`;
 }
 
-const VERB: Record<ActionKind, string> = { mine: 'Mining', refine: 'Refining', craft: 'Crafting', sell: 'Selling at' };
+const VERB: Record<ActionKind, string> = { mine: 'Mining', refine: 'Refining', craft: 'Crafting', sell: 'Selling at', assemble: 'Assembling' };
 
 function stepLabel(step: Pick<QueueStep, 'kind' | 'target' | 'colony'>): string {
   return `${VERB[step.kind]} ${targetName(step)} · ${getColony(step.colony).shortName}`;
