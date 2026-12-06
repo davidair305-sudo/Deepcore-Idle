@@ -2,7 +2,7 @@ import type { ColonyId } from '../data/types';
 import { getItem } from '../data/items';
 import { actionTimeMs, enqueue, npcRefineAll, removeStep, startAction, stopAll } from '../engine/actions';
 import { deliverContract, turnInOilStep } from '../engine/contracts';
-import { countItem } from '../engine/inventory';
+import { addItem, countItem } from '../engine/inventory';
 import { buyKit, donate, sellToBroker } from '../engine/market';
 import { listWare, moveWare, setWarePrice, unlistWare } from '../engine/stall';
 import type { ActionKind } from '../engine/state';
@@ -59,6 +59,7 @@ function devPanel(): string {
     <button class="btn ghost sm" data-act="dev-ff" data-h="12">+12 h</button>
     <button class="btn ghost sm" data-act="dev-slots">Queue slots +1</button>
     <button class="btn ghost sm" data-act="dev-cash">+10k credits</button>
+    <button class="btn ghost sm" data-act="dev-ship">Skip to ship test</button>
     <button class="btn ghost sm" data-act="dev-away" data-h="8">Pretend away 8 h</button>
     <button class="btn ghost sm" data-act="dev-reset">Reset save</button></div>`;
 }
@@ -72,6 +73,21 @@ export function render(): void {
       <main class="main${ui.route === 'map' ? ' full' : ''}">${noticeBar()}${devPanel()}<div class="screen">${coach()}${main}</div>${ui.route === 'map' ? '' : rightColumn(s)}</main>
     </div>
     <div class="toast${ui.toast ? ' show' : ''}" role="status">${esc(ui.toast)}</div>`;
+}
+
+/** In-page "tap again to confirm" (browser confirm pop-ups are blocked in some hosts). */
+let armedKey = '';
+let armedTimer = 0;
+function armed(key: string, prompt: string): boolean {
+  if (armedKey === key) {
+    armedKey = '';
+    return true;
+  }
+  armedKey = key;
+  clearTimeout(armedTimer);
+  armedTimer = window.setTimeout(() => (armedKey = ''), 5000);
+  toast(prompt);
+  return false;
 }
 
 let toastTimer = 0;
@@ -409,7 +425,7 @@ function onClick(e: MouseEvent): void {
     }
     case 'import': {
       if (!ui.importText.trim()) return toast('Paste an export code first');
-      if (!confirm('Replace the game in this browser with the pasted save? Your current game goes to the backup slot.')) return;
+      if (!armed('import', 'Tap “Load this save” again to replace this game (it goes to the backup slot)')) break;
       const err = importCode(ui.importText);
       toast(err ?? 'Save loaded');
       if (!err) ui.importText = '';
@@ -417,7 +433,7 @@ function onClick(e: MouseEvent): void {
       break;
     }
     case 'restore': {
-      if (!confirm('Load the backup? Your current progress since then will be replaced.')) return;
+      if (!armed('restore', 'Tap “Restore backup” again to replace your current progress')) break;
       const err = restoreBackup();
       toast(err ?? 'Backup restored');
       ui.exportText = '';
@@ -443,8 +459,23 @@ function onClick(e: MouseEvent): void {
       s.credits += 10_000;
       break;
     case 'dev-reset':
-      if (confirm('Wipe this save?')) resetGame();
+      if (armed('dev-reset', 'Tap Reset save again to wipe this game')) resetGame();
       break;
+    case 'dev-ship': {
+      // Jump to the ship: oil chain done, hangar and depot open, skills and materials for a Basic ship and fuel.
+      s.oil = { step: 5, sales: 25_000, token: false, hangar: true, oilDepot: true };
+      s.xp.mining = Math.max(s.xp.mining, 300_000);
+      s.xp.refining = Math.max(s.xp.refining, 200_000);
+      s.xp.crafting = Math.max(s.xp.crafting, 200_000);
+      s.credits += 50_000;
+      addItem(s.inventory, 'steel', 40, 60);
+      addItem(s.inventory, 'bronze', 30, 60);
+      addItem(s.inventory, 'polishedGem', 45, 6);
+      addItem(s.inventory, 'fuel', 20, 600);
+      ui.route = 'hangar';
+      toast('Dev: jumped to the ship test. Build the six launch parts, then launch.');
+      break;
+    }
     case 'dev-away':
       applyAway(Number(d.h) * 3_600_000);
       showReturnScreen();
@@ -480,7 +511,7 @@ function onInput(e: Event): void {
 export function start(container: HTMLElement): void {
   root = container;
   const params = new URLSearchParams(location.search);
-  ui.dev = import.meta.env.DEV || params.get('dev') === '1';
+  ui.dev = import.meta.env.DEV || params.get('dev') === '1' || (window as { __DEEPCORE_DEV__?: boolean }).__DEEPCORE_DEV__ === true;
   load();
   render();
   showReturnScreen();
