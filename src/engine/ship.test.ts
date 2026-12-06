@@ -85,6 +85,8 @@ describe('assembling', () => {
     s.credits = 60_000;
     expect(assemblyBlockReason(s, partTarget('hull', 'improved'))).toMatch(/^Out of materials/);
     expect(assemblyBlockReason(s, 'warp:drive')).toBe("warp:drive isn't a ship part");
+    s.colony = 'union';
+    expect(assemblyBlockReason(s, partTarget('hull', 'basic'))).toBe('Assemble in the hangar at Deepcore Colony');
   });
 
   it('installs systems that add queue slots, once each', () => {

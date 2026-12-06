@@ -1,7 +1,7 @@
 import { CRAFTABLES, getItem } from '../../data/items';
-import type { SkillId } from '../../data/types';
+import type { Bar, Ore, SkillId } from '../../data/types';
 import { COLONIES, SKILLS, getColony } from '../../data/world';
-import { actionTimeMs, blockReason, level, momentum, skillOf, targetName } from '../../engine/actions';
+import { MINE_TIME_MS, actionTimeMs, blockReason, keptOrePerAction, level, momentum, skillOf, targetName } from '../../engine/actions';
 import { averageQuality, countItem } from '../../engine/inventory';
 import { qualityTier } from '../../engine/quality';
 import { colonyFee, rankForRep, rankProgress } from '../../engine/reputation';
@@ -55,7 +55,7 @@ export function actionBar(s: GameState): string {
         <span class="dim">${SKILLS.find((k) => k.id === skillOf(cur.kind))!.name} ${level(s, skillOf(cur.kind))} · momentum +${Math.round((momentum(s) - 1) * 100)}% · made ${fmt(cur.done)}${
           cur.durationMs != null ? ` · <span data-live="timeleft">${duration(cur.durationMs - cur.elapsedMs)}</span> left` : ' · until stopped'
         }</span></div>`
-    : `<div class="ab-now idle"><small class="kicker">Working on</small><b>Nothing: you're idle</b><span class="dim">Pick an action on a skill screen.</span></div>`;
+    : `<div class="ab-now idle"><small class="kicker">Working on</small><b>Nothing: you're idle</b><span class="dim">Tap a skill in the menu to pick an action.</span></div>`;
   const next = s.queue.slice(1);
   const nextTxt = next.length
     ? `<small class="kicker">Next</small>${next.map((st) => `<span class="chip">${esc(stepLabel(st))}${st.durationMs != null ? ` · ${duration(st.durationMs)}` : ''}</span>`).join('')}`
@@ -74,7 +74,7 @@ export function sidebar(s: GameState): string {
   const skills = SKILLS.map(({ id, name }) => {
     const on = ui.route === SKILL_ROUTE[id];
     const working = s.queue[0] && skillOf(s.queue[0].kind) === id;
-    return `<button class="side-skill${on ? ' on' : ''}" data-act="route" data-to="${SKILL_ROUTE[id]}">
+    return `<button class="side-skill${on || ui.picker === id ? ' on' : ''}" data-act="picker" data-skill="${id}" aria-expanded="${ui.picker === id}">
       <span>${name}${working ? ' <i class="live-dot" aria-label="working"></i>' : ''}</span><b class="num">${level(s, id)}/99</b>
       <span class="thin"><i style="width:${(levelProgress(s.xp[id]) * 100).toFixed(1)}%"></i></span>
     </button>`;
@@ -201,4 +201,62 @@ export function coachCard(g: Goal): string {
   return `<section class="coach"><div><small class="kicker amber-k">Next goal</small><b>${esc(g.title)}</b><p class="dim">${esc(g.detail)}</p>${
     g.progress != null ? `<span class="thin"><i style="width:${(g.progress * 100).toFixed(0)}%"></i></span>` : ''
   }</div><div class="coach-btns"><button class="btn amber sm" data-act="goal">${esc(g.go)}</button><button class="btn ghost sm" data-act="hide-tips">Hide tips</button></div></section>`;
+}
+
+// ---------- Action picker (tap a skill in the menu) ----------
+
+const PAGE_NAME: Record<SkillId, string> = { mining: 'Mining quarter', refining: 'Refinery', crafting: 'Workshop', trading: 'Trade ring' };
+
+function pickRow(s: GameState, kind: ActionKind, target: string, name: string, meta: string): string {
+  const step = { kind, target, colony: s.colony, durationMs: null, pick: 'lowest' as const, elapsedMs: 0, done: 0 };
+  const block = blockReason(s, step);
+  const running = s.queue[0]?.kind === kind && s.queue[0].target === target && s.queue[0].colony === s.colony;
+  const locked = !!block && !block.startsWith('Out of materials') && block !== 'Your stall is sold out';
+  const btns = running
+    ? '<button class="btn ghost sm" data-act="stopall">Stop</button>'
+    : locked
+      ? `<span class="pk-lock">${esc(block!)}</span>`
+      : `<button class="btn amber sm" data-act="start" data-kind="${kind}" data-target="${target}" ${block ? 'disabled' : ''}>Start</button>${
+          s.queueSlots > 1 ? `<button class="btn ghost sm" data-act="enqueue" data-kind="${kind}" data-target="${target}">+ Queue</button>` : ''
+        }`;
+  return `<li class="pk-row${running ? ' run' : ''}${locked ? ' lock' : ''}">${kind === 'sell' ? '' : icon(target)}
+    <div><b>${esc(name)}</b><small>${running ? 'Running now' : block && !locked ? esc(block) : meta}</small></div>
+    <div class="pk-btns">${btns}</div></li>`;
+}
+
+export function actionPicker(s: GameState): string {
+  const skill = ui.picker;
+  if (!skill) return '';
+  const c = getColony(s.colony);
+  const here = c.id === 'authority' ? 'Deepcore Colony' : c.name;
+  let rows = '';
+  if (skill === 'mining')
+    rows = c.ores
+      .map((id) => {
+        const ore = getItem(id) as Ore;
+        const kept = keptOrePerAction(s, s.colony, ore) * (3_600_000 / MINE_TIME_MS);
+        return pickRow(s, 'mine', id, ore.name, `${ore.xp} XP · ${fmt(kept)}/h kept`);
+      })
+      .join('');
+  else if (skill === 'refining')
+    rows = c.bars
+      .map((id) => {
+        const bar = getItem(id) as Bar;
+        const recipe = Object.entries(bar.recipe).map(([r, n]) => `${n} ${getItem(r).name} (${fmt(countItem(s.inventory, r))})`).join(' + ');
+        return pickRow(s, 'refine', id, bar.name, recipe);
+      })
+      .join('');
+  else if (skill === 'crafting')
+    rows = CRAFTABLES.map((it) => {
+      const recipe = Object.entries(it.recipe).map(([r, n]) => `${n} ${getItem(r).name} (${fmt(countItem(s.inventory, r))})`).join(' + ');
+      return pickRow(s, 'craft', it.id, it.name, recipe);
+    }).join('');
+  else rows = pickRow(s, 'sell', 'stall', 'Run your stall', s.stall.length ? `${s.stall.length} ware${s.stall.length === 1 ? '' : 's'} listed` : 'List wares in the Trade ring first');
+  return `<div class="picker" role="dialog" aria-label="${SKILLS.find((k) => k.id === skill)!.name} actions">
+    <div class="pk-h"><div><small class="kicker">${SKILLS.find((k) => k.id === skill)!.name} · level ${level(s, skill)}</small><b>${esc(here)}</b>
+      <span class="dim">You are here. <button class="linkbtn" data-act="picker-map">Move on the map</button> to work somewhere else.</span></div>
+      <button class="x" data-act="picker-close" aria-label="Close">✕</button></div>
+    <ul class="pk-list">${rows}</ul>
+    <button class="sub-more" data-act="picker-page" data-to="${SKILL_ROUTE[skill]}">Open the ${PAGE_NAME[skill]}${skill === 'crafting' ? ' (ship assembly is there too)' : ''} →</button>
+  </div>`;
 }

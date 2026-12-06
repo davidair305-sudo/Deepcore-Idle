@@ -7,10 +7,11 @@ import { buyKit, donate, sellToBroker } from '../engine/market';
 import { listWare, moveWare, setWarePrice, unlistWare } from '../engine/stall';
 import type { ActionKind } from '../engine/state';
 import { duration, esc, fmt } from './format';
-import { nextGoal } from './goals';
+import { nextGoal, type Goal } from './goals';
+import { getColony } from '../data/world';
 import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, rng, save, store, tick } from './store';
 import { ui, type CityTab, type MapSite, type Route, type TradeTab } from './uiState';
-import { coachCard, header, sidebar } from './views/common';
+import { actionPicker, coachCard, header, sidebar } from './views/common';
 import { returnScreen } from './views/returnScreen';
 import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
@@ -78,6 +79,7 @@ export function render(): void {
   root.innerHTML = `${header(s)}
     <div class="body">
       ${sidebar(s)}
+      ${actionPicker(s)}
       <main class="main full">${noticeBar()}${devPanel()}<div class="screen">${coach()}${main}</div></main>
     </div>
     <div class="toast${ui.toast ? ' show' : ''}" role="status">${esc(ui.toast)}</div>`;
@@ -238,6 +240,22 @@ function closeLaunch(): void {
   document.body.classList.remove('rs-open');
 }
 
+const getItemName = (id: string): string => getItem(id).name;
+const colonyName = (id: ColonyId): string => (id === 'authority' ? 'Deepcore Colony' : getColony(id).name);
+
+/** Open a goal's screen, or the map if it's at another colony (you move yourself). */
+function goToGoal(g: Goal): void {
+  if (g.colony && g.colony !== store.state.colony) {
+    ui.route = 'map';
+    ui.mapSite = g.colony;
+    toast(`That's at ${colonyName(g.colony)}. Tap Go here to move there first.`);
+    return;
+  }
+  ui.route = g.route;
+  if (g.cityTab) ui.cityTab = g.cityTab;
+  if (g.hangarSlot) ui.hangarSlot = g.hangarSlot;
+}
+
 function stepInput(kind: ActionKind, target: string) {
   return { kind, target, durationMs: ui.queueHours > 0 ? ui.queueHours * 3_600_000 : null };
 }
@@ -249,10 +267,25 @@ function onClick(e: MouseEvent): void {
   const d = el.dataset;
   const item = d.item ?? '';
   switch (d.act) {
+    case 'picker':
+      ui.picker = ui.picker === d.skill ? null : (d.skill as typeof ui.picker);
+      break;
+    case 'picker-close':
+      ui.picker = null;
+      break;
+    case 'picker-map':
+      ui.picker = null;
+      ui.route = 'map';
+      break;
+    case 'picker-page':
+      ui.picker = null;
+      ui.route = d.to as Route;
+      break;
     case 'panel':
       ui.panel = ui.panel === d.panel ? null : 'log';
       break;
     case 'route':
+      ui.picker = null;
       ui.route = d.to as Route;
       window.scrollTo(0, 0);
       break;
@@ -265,9 +298,14 @@ function onClick(e: MouseEvent): void {
       ui.mapSite = d.site as MapSite;
       break;
     case 'back-to-work': {
-      // Return to the screen for whatever is running, in the colony it runs in.
+      // Go to the running action's screen. If it's at another colony, the map shows where (you move there yourself).
       const cur = s.queue[0];
-      if (cur) s.colony = cur.colony;
+      if (cur && cur.colony !== s.colony) {
+        ui.route = 'map';
+        ui.mapSite = cur.colony;
+        toast(`Your shift is at ${colonyName(cur.colony)}. Tap Go here to move there.`);
+        break;
+      }
       ui.mapSite = null;
       ui.route = cur ? ({ mine: 'mining', refine: 'refining', craft: 'crafting', sell: 'stall', assemble: 'crafting' } as const)[cur.kind] : 'mining';
       break;
@@ -283,6 +321,10 @@ function onClick(e: MouseEvent): void {
       break;
     case 'start':
       startAction(s, { kind: d.kind as ActionKind, target: d.target! });
+      if (ui.picker) {
+        ui.picker = null;
+        toast(`Started: ${d.kind === 'sell' ? 'your stall' : getItemName(d.target!)}`);
+      }
       break;
     case 'enqueue': {
       const problem = enqueue(s, stepInput(d.kind as ActionKind, d.target!));
@@ -360,14 +402,9 @@ function onClick(e: MouseEvent): void {
     case 'dismiss-notice':
       store.notice = '';
       break;
-    case 'goal': {
-      const g = nextGoal(s);
-      ui.route = g.route;
-      if (g.cityTab) ui.cityTab = g.cityTab;
-      if (g.hangarSlot) ui.hangarSlot = g.hangarSlot;
-      if (g.route === 'mining' || g.route === 'refining') s.colony = 'authority';
+    case 'goal':
+      goToGoal(nextGoal(s));
       break;
-    }
     case 'hide-tips':
       store.settings.tips = false;
       toast('Tips hidden. Turn them back on in Settings.');
@@ -380,12 +417,8 @@ function onClick(e: MouseEvent): void {
     case 'rs-goal':
     case 'rs-change': {
       closeReturnScreen();
-      if (d.act === 'rs-goal') {
-        const g = nextGoal(s);
-        ui.route = g.route;
-        if (g.cityTab) ui.cityTab = g.cityTab;
-        if (g.hangarSlot) ui.hangarSlot = g.hangarSlot;
-      } else if (d.act === 'rs-change') ui.route = 'map';
+      if (d.act === 'rs-goal') goToGoal(nextGoal(s));
+      else if (d.act === 'rs-change') ui.route = 'map';
       break;
     }
     // ----- Hangar and launching -----

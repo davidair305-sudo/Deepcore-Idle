@@ -605,3 +605,26 @@ button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunme
   .qp-ctl { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: flex-end; }
   .qp-num { font-size: 18px; }
 }
+
+/* ================= Action picker (tap a skill in the menu) ================= */
+.picker { position: fixed; left: 230px; top: var(--hud-h, 120px); width: min(380px, calc(100vw - 246px)); max-height: calc(100vh - var(--hud-h, 120px) - 16px); overflow-y: auto; z-index: 7;
+  background: var(--hull); border-top: 3px solid var(--amber); border-right: 1px solid var(--gunmetal); box-shadow: 16px 16px 32px rgba(7, 9, 13, 0.7); display: flex; flex-direction: column; }
+.pk-h { display: flex; justify-content: space-between; gap: 10px; padding: 14px 14px 10px; border-bottom: 1px solid var(--steel); }
+.pk-h b { display: block; font: 16px var(--pixel); letter-spacing: 0.06em; text-transform: uppercase; margin: 2px 0; }
+.pk-h .dim { font-size: 12px; }
+.pk-list { list-style: none; margin: 0; padding: 4px 0; }
+.pk-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--steel); }
+.pk-row:not(:has(.ic)) { grid-template-columns: minmax(0, 1fr) auto; }
+.pk-row .ic { width: 22px; height: 22px; }
+.pk-row b { display: block; font-size: 14px; font-weight: 600; }
+.pk-row small { display: block; font-size: 12px; color: var(--plate); }
+.pk-row.run { background: var(--steel); }
+.pk-row.run b { color: var(--amber); }
+.pk-row.lock { opacity: 0.55; }
+.pk-btns { display: flex; gap: 4px; }
+.pk-btns .btn.sm { min-height: 34px; padding: 4px 8px; }
+.pk-lock { font-size: 11px; color: var(--plate); text-align: right; max-width: 110px; }
+.picker .sub-more { padding: 12px 14px; }
+@media (max-width: 760px) {
+  .picker { left: 0; right: 0; width: auto; top: auto; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); max-height: 62vh; border-right: 0; box-shadow: 0 -12px 24px rgba(7, 9, 13, 0.7); }
+}

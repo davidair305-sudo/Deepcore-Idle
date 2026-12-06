@@ -12,6 +12,8 @@ export const ui = {
   tradeTab: 'stall' as TradeTab,
   /** Site highlighted in the map's side panel (defaults to where you are). */
   mapSite: null as MapSite | null,
+  /** Skill whose action picker is open (tap a skill in the menu). */
+  picker: null as 'mining' | 'refining' | 'crafting' | 'trading' | null,
   /** Action bar drop-down that's open. */
   panel: null as 'log' | null,
   /** Part or system selected in the hangar. */

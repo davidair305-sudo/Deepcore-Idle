@@ -108,7 +108,7 @@ export function blockReason(s: GameState, step: QueueStep): string | null {
     return null;
   }
   if (step.kind === 'sell') return currentWare(s) ? null : 'Your stall is sold out';
-  if (step.kind === 'assemble') return assemblyBlockReason(s, step.target);
+  if (step.kind === 'assemble') return assemblyBlockReason(s, step.target, step.colony);
   const item = getCraftable(step.target);
   if (!item) return `${step.target} isn't craftable`;
   if (level(s, 'crafting') < item.craftingLevel) return `Needs Crafting ${item.craftingLevel}`;
@@ -117,10 +117,11 @@ export function blockReason(s: GameState, step: QueueStep): string | null {
 }
 
 /** Why a ship part or system can't be assembled now (docs/SHIP.md section 2), or null. */
-export function assemblyBlockReason(s: GameState, target: string): string | null {
+export function assemblyBlockReason(s: GameState, target: string, colony: ColonyId = s.colony): string | null {
   const a = parseAssembly(target);
   if (!a) return `${target} isn't a ship part`;
   if (!s.oil.hangar) return 'You need a hangar bay first';
+  if (colony !== HOME_COLONY) return 'Assemble in the hangar at Deepcore Colony';
   if (a.kind === 'system' && s.ship.systems.includes(a.id)) return `${a.name} is already installed`;
   if (level(s, 'crafting') < a.craftingLevel) return `Needs Crafting ${a.craftingLevel}`;
   if (rankForRep(s.rep[HOME_COLONY]) < a.homeRank) return `Needs rank ${a.homeRank} at Deepcore Colony`;
