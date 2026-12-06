@@ -255,7 +255,10 @@ function goToGoal(g: Goal): void {
   }
   ui.route = g.route;
   if (g.cityTab) ui.cityTab = g.cityTab;
-  if (g.hangarSlot) ui.hangarSlot = g.hangarSlot;
+  if (g.hangarSlot) {
+    ui.hangarSlot = g.hangarSlot;
+    ui.craftTab = 'parts';
+  }
 }
 
 function stepInput(kind: ActionKind, target: string, hours: number) {
@@ -415,8 +418,18 @@ function onClick(e: MouseEvent): void {
     case 'hangar-slot':
       ui.hangarSlot = d.slot!;
       break;
+    case 'craft-tab':
+      ui.craftTab = d.tab as 'items' | 'parts';
+      break;
+    case 'craft-more':
+      ui.showAllCraft = true;
+      break;
+    case 'toggle-tiers':
+      ui.openTiers[d.slot!] = !ui.openTiers[d.slot!];
+      break;
     case 'build-slot':
       ui.hangarSlot = d.slot!;
+      ui.craftTab = 'parts';
       ui.route = 'crafting';
       requestAnimationFrame(() => document.getElementById('ship-assembly')?.scrollIntoView({ block: 'start' }));
       break;

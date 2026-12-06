@@ -157,7 +157,7 @@ export function iconBox(id: string): string {
 /** Start and (when slots allow) queue buttons for an action. */
 export function actionButtons(s: GameState, kind: ActionKind, target: string, blocked: string | null): string {
   const running = s.queue[0]?.kind === kind && s.queue[0]?.target === target && s.queue[0]?.colony === s.colony;
-  if (blocked) return `<button class="btn locked" disabled>${esc(blocked)}</button>`;
+  if (blocked) return `<button class="btn locked" disabled title="${esc(blocked)}">${esc(blocked.startsWith('Out of materials') ? 'Need materials' : blocked)}</button>`;
   // "+ Queue" asks how long, right here (D26): mining needs a limit unless it's the last step.
   if (ui.queuePick === `${kind}:${target}`) {
     const ends = kind === 'mine' ? 'Until stopped' : 'Until done';

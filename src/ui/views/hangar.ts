@@ -1,6 +1,8 @@
 import { getItem } from '../../data/items';
-import { PARTS, PART_RECIPES, SYSTEMS, TIERS, TIER_ORDER, TRIPS, partTarget, systemTarget, type PartSlot, type SystemId } from '../../data/ship';
-import { assemblyBlockReason } from '../../engine/actions';
+import { PARTS, PART_RECIPES, SYSTEMS, TIERS, TIER_ORDER, TRIPS, partTarget, systemTarget, type PartSlot, type SystemId, type Tier } from '../../data/ship';
+import { assemblyBlockReason, level } from '../../engine/actions';
+import { rankForRep } from '../../engine/reputation';
+import { HOME_COLONY } from '../../data/world';
 import { countItem } from '../../engine/inventory';
 import { qualityTier } from '../../engine/quality';
 import { arrivalChance, launchBlockReason, missingRequired, shipRating, tripFuel } from '../../engine/ship';
@@ -107,19 +109,50 @@ function launchPanel(s: GameState): string {
   </section>`;
 }
 
-/** Ship assembly, shown in the Workshop (Crafting): parts, systems and the selected part's tiers. */
-export function shipBuildSection(s: GameState): string {
+/** The best tier you can build now (Crafting level and home rank), or Basic. */
+function bestTier(s: GameState): Tier {
+  return [...TIER_ORDER].reverse().find((t) => level(s, 'crafting') >= TIERS[t].craftingLevel && rankForRep(s.rep[HOME_COLONY]) >= TIERS[t].homeRank) ?? 'basic';
+}
+
+function tierBuild(s: GameState, slot: PartSlot, t: Tier, compact: boolean): string {
+  const tier = TIERS[t];
+  const target = partTarget(slot, t);
+  const need = [`Crafting ${tier.craftingLevel}`, tier.homeRank ? `rank ${tier.homeRank}` : '', `${fmt(tier.fee)} cr`].filter(Boolean).join(' · ');
+  return `<div class="tierline${compact ? '' : ' full'}"><span class="tier-name pix">${tier.name}${tier.qualityBonus ? ` <em>+${tier.qualityBonus}q</em>` : ''}</span>
+    <span class="tier-rec"><span>${recipeLine(s, PART_RECIPES[slot][t])}</span><small class="dim">${need}</small></span>
+    ${actionButtons(s, 'assemble', target, assemblyBlockReason(s, target))}</div>`;
+}
+
+/** Ship parts in the Workshop (clarity pass): one row per part with the tier worth building now. */
+export function shipPartsList(s: GameState): string {
   if (!s.oil.hangar)
-    return `<p class="note">Ship parts are built here once the Authority opens a hangar bay to you (oil depot step 2, City Center → Mission desk).</p>`;
-  return `<div class="hangargrid">
-      <section>
-        <div class="partslots">${PARTS.map((p) => slotTile(s, p.id, false)).join('')}</div>
-        <h3 class="kicker amber-k">Ship systems</h3>
-        <div class="partslots">${SYSTEMS.map((x) => slotTile(s, x.id, true)).join('')}</div>
-        <p class="dim">Arrival odds with today's parts: <b class="amber-t">${pct(arrivalChance(s, 'abandoned'))}</b> · launch from the <button class="linkbtn" data-act="route" data-to="hangar">Hangar</button>.</p>
-      </section>
-      <aside class="panel slotpanel">${slotDetail(s)}</aside>
-    </div>`;
+    return `<p class="note">Ship parts are built once the Authority opens a hangar bay to you: <b>oil depot mission, step 2</b> (City Center → Mission desk).</p>`;
+  const best = bestTier(s);
+  const rows = PARTS.map((def) => {
+    const part = s.ship.parts[def.id];
+    const curIdx = part ? TIER_ORDER.indexOf(part.tier) : -1;
+    const rec: Tier = curIdx >= TIER_ORDER.indexOf(best) ? best : best;
+    const role = def.required ? 'Needed to launch' : def.weight ? `${Math.round(def.weight * 100)}% of odds` : def.effect.replace(/\.$/, '');
+    const upToDate = part && curIdx >= TIER_ORDER.indexOf(best);
+    const next = TIER_ORDER[TIER_ORDER.indexOf(best) + 1];
+    const open = ui.openTiers[def.id];
+    return `<li class="partrow${part ? ' has' : ''}">
+      <div class="partrow-h"><b>${esc(def.name)}</b><small class="dim">${esc(role)}</small>
+        <span class="partrow-cur">${part ? `${TIERS[part.tier].name} · <b class="num">q${part.quality}</b>` : '<span class="short">Not built</span>'}</span></div>
+      ${upToDate && !open ? `<p class="dim">Best tier you can build now.${next ? ` Next: ${TIERS[next].name} at Crafting ${TIERS[next].craftingLevel}, rank ${TIERS[next].homeRank}.` : ''} Rebuild to try for better quality:</p>` : ''}
+      ${open ? TIER_ORDER.map((t) => tierBuild(s, def.id, t, false)).join('') : tierBuild(s, def.id, rec, true)}
+      <button class="linkbtn morelink" data-act="toggle-tiers" data-slot="${def.id}">${open ? 'Show less' : 'Other tiers'}</button>
+    </li>`;
+  }).join('');
+  const systems = SYSTEMS.map((sys) => {
+    const on = s.ship.systems.includes(sys.id);
+    const target = systemTarget(sys.id);
+    return `<li class="partrow${on ? ' has' : ''}"><div class="partrow-h"><b>${esc(sys.name)}</b><small class="dim">${esc(sys.effect)}</small><span class="partrow-cur">${on ? '<b class="cyan-t">Installed</b>' : '<span class="short">Not built</span>'}</span></div>
+      ${on ? '' : `<div class="tierline"><span class="tier-name pix">System</span><span class="tier-rec"><span>${recipeLine(s, sys.recipe)}</span><small class="dim">Crafting ${sys.craftingLevel} · ${fmt(sys.fee)} cr</small></span>${actionButtons(s, 'assemble', target, assemblyBlockReason(s, target))}</div>`}</li>`;
+  }).join('');
+  return `<p class="note">Build parts here at Deepcore Colony; they install on your ship in the Hangar. Arrival odds with today's parts: <b class="amber-t">${pct(arrivalChance(s, 'abandoned'))}</b>. <button class="linkbtn" data-act="route" data-to="hangar">Go to the Hangar</button></p>
+    <h2>Systems</h2><ul class="partrows">${systems}</ul>
+    <h2>Exterior parts</h2><ul class="partrows">${rows}</ul>`;
 }
 
 export function hangarScreen(s: GameState): string {

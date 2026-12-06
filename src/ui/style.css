@@ -643,3 +643,27 @@ button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunme
   .qrow .qp-warn { grid-column: 2 / -1; }
   .tl-tick:nth-child(2), .tl-tick:nth-child(4) { display: none; }
 }
+
+/* ================= Clarity pass: Workshop ================= */
+.morelink { display: inline-block; margin: 8px 0 0; font-size: 14px; }
+.partrows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.partrow { background: var(--hull); border-left: 3px solid var(--gunmetal); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.partrow.has { border-left-color: var(--cyan); }
+.partrow p { margin: 0; font-size: 13px; }
+.partrow-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.partrow-h b { font-size: 16px; }
+.partrow-cur { margin-left: auto; font-size: 14px; }
+.partrow-cur .num { color: var(--cyan); }
+.tierline { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; background: var(--void); padding: 8px 10px; }
+.tierline + .tierline { margin-top: 2px; }
+.tier-name { color: var(--amber); font-size: 13px; }
+.tier-name em { font-style: normal; color: var(--cyan); }
+.tier-rec { display: flex; flex-direction: column; font-size: 14px; }
+.tier-rec small { font-size: 12px; }
+.tierline .acts { flex-wrap: nowrap; }
+.tierline .acts .btn, .tierline > .btn { min-height: 38px; }
+.tierline .qchips { max-width: 340px; }
+@media (max-width: 760px) {
+  .tierline { grid-template-columns: minmax(0, 1fr); }
+  .partrow-cur { margin-left: 0; width: 100%; }
+}

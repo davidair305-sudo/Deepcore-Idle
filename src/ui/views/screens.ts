@@ -14,7 +14,7 @@ import { drawItem, itemIcon } from '../icons';
 import { P, Px, asteroidScene, cityCenterScene, craftingScene, hangarScene, miningScene, refiningScene, tradeRingScene } from '../pixel';
 import { ui, type MapSite } from '../uiState';
 import { actionButtons, banner, iconBox, itemHead, qualityLabel, standingPanel } from './common';
-import { shipBuildSection } from './hangar';
+import { shipPartsList } from './hangar';
 
 const fakeStep = (s: GameState, kind: ActionKind, target: string): QueueStep => ({
   kind,
@@ -166,22 +166,39 @@ export function refiningScreen(s: GameState): string {
 }
 
 export function craftingScreen(s: GameState): string {
+  const cl = level(s, 'crafting');
   const card = (id: string) => {
     const item = CRAFTABLES.find((x) => x.id === id)!;
-    const blocked = level(s, 'crafting') < item.craftingLevel ? `Needs Crafting ${item.craftingLevel}` : null;
+    const blocked = cl < item.craftingLevel ? `Needs Crafting ${item.craftingLevel}` : null;
     const on = s.queue[0]?.kind === 'craft' && s.queue[0].target === id;
     return `<article class="card${on ? ' on' : ''}${blocked ? ' lock' : ''}">
       ${itemHead(id, `${item.xp} XP · value ${item.value}`)}
       <p>${recipeLine(s, item.recipe)}</p>
-      <p class="dim">Banked ${fmt(countItem(s.inventory, id))} ${qualityLabel(s.inventory[id])}</p>
+      ${countItem(s.inventory, id) ? `<p class="dim">You have ${fmt(countItem(s.inventory, id))} · ${qualityLabel(s.inventory[id])}</p>` : ''}
       ${actionButtons(s, 'craft', id, blocked)}
     </article>`;
   };
+  /** Craftable now (ready-to-make first), then the next two to aim for; the rest fold away. */
+  const group = (title: string, kind: 'part' | 'jewelry') => {
+    const all = CRAFTABLES.filter((c) => c.kind === kind);
+    const ready = (c: (typeof all)[number]) => Object.entries(c.recipe).every(([r, n]) => countItem(s.inventory, r) >= n);
+    const open = all.filter((c) => c.craftingLevel <= cl).sort((x, y) => Number(ready(y)) - Number(ready(x)));
+    const locked = all.filter((c) => c.craftingLevel > cl);
+    const shown = ui.showAllCraft ? locked : locked.slice(0, 2);
+    const hidden = locked.length - shown.length;
+    return `<h2>${title}</h2><div class="cards">${[...open, ...shown].map((c) => card(c.id)).join('')}</div>
+      ${hidden > 0 ? `<button class="linkbtn morelink" data-act="craft-more">+${hidden} more unlock at Crafting ${locked[2]!.craftingLevel === locked[locked.length - 1]!.craftingLevel ? locked[2]!.craftingLevel : `${locked[2]!.craftingLevel}–${locked[locked.length - 1]!.craftingLevel}`}</button>` : ''}`;
+  };
+  const tab = ui.craftTab;
+  const body =
+    tab === 'parts'
+      ? shipPartsList(s)
+      : `<p class="note">Crafting turns bars and gems into ship components and jewelry. Higher Crafting means fewer botched crafts and better quality.</p>
+         ${group('Ship components', 'part')}${group('Gems and jewelry', 'jewelry')}`;
   return `${banner('Workshop // Fabrication bay', 'Crafting', undefined, craftingScene(running(s, 'craft') || running(s, 'assemble')))}
-    <p class="note">Each craft rolls botched, standard, fine or masterwork. Higher Crafting means fewer botches; a perfect craft (quality 100) needs top materials and a masterwork roll.</p>
-    <h2 id="ship-assembly">Ship assembly</h2>${shipBuildSection(s)}
-    <h2>Ship components</h2><div class="cards">${CRAFTABLES.filter((c) => c.kind === 'part').map((c) => card(c.id)).join('')}</div>
-    <h2>Gems and jewelry</h2><div class="cards">${CRAFTABLES.filter((c) => c.kind === 'jewelry').map((c) => card(c.id)).join('')}</div>`;
+    <div class="tabs" role="tablist"><button role="tab" class="tab${tab === 'items' ? ' on' : ''}" aria-selected="${tab === 'items'}" data-act="craft-tab" data-tab="items">Items</button>
+      <button role="tab" class="tab${tab === 'parts' ? ' on' : ''}" aria-selected="${tab === 'parts'}" data-act="craft-tab" data-tab="parts">Ship parts${s.oil.hangar ? '' : ' · locked'}</button></div>
+    ${body}`;
 }
 
 // ---------- Trade (clarity pass: one list of goods, a stall strip, sell now) ----------

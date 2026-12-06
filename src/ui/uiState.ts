@@ -14,6 +14,12 @@ export const ui = {
   mapSite: null as MapSite | null,
   /** Action bar drop-down that's open. */
   panel: null as 'log' | null,
+  /** Workshop tab. */
+  craftTab: 'items' as 'items' | 'parts',
+  /** Show every locked craftable instead of the next two. */
+  showAllCraft: false,
+  /** Ship parts showing all three tiers. */
+  openTiers: {} as Record<string, boolean>,
   /** Part or system selected in the hangar. */
   hangarSlot: 'hull' as string,
   /** Item picked in the stall's inventory grid. */
