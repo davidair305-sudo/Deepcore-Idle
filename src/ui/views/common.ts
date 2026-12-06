@@ -36,7 +36,7 @@ export function header(s: GameState): string {
   return `<header class="hud">
     <div class="hud-top">
       <div class="brand"><span class="logo" aria-hidden="true"></span>DEEPCORE</div>
-      <div class="where"><small>You are here</small><b>${esc(c.shortName === 'Authority' ? 'Deepcore Colony' : c.name)} <i>›</i> ${ROUTE_NAMES[ui.route]}</b></div>
+      <div class="where"><small>You are here</small><b>${esc(c.name)} <i>›</i> ${ROUTE_NAMES[ui.route]}</b></div>
       <div class="badge">Fee ${pct(colonyFee(s.colony, s.rep[s.colony]))} · Rank ${r}</div>
       ${ui.route === 'map' ? '<button class="btn ghost" data-act="back-to-work">Close map</button>' : '<button class="btn amber" data-act="route" data-to="map">Map</button>'}
       <button class="btn ghost gear" data-act="route" data-to="settings" aria-label="Settings">☰</button>

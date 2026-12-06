@@ -667,3 +667,23 @@ button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunme
   .tierline { grid-template-columns: minmax(0, 1fr); }
   .partrow-cur { margin-left: 0; width: 100%; }
 }
+
+/* ================= Clarity pass: Hangar ================= */
+.scene-box.slim { max-height: 220px; aspect-ratio: auto; height: clamp(140px, 22vw, 220px); }
+.hangar2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.launchcheck { border-top-color: var(--amber); display: flex; flex-direction: column; gap: 10px; }
+.launchcheck p { margin: 0; font-size: 13px; }
+.cklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ck { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--void); padding: 8px 10px; border-left: 3px solid var(--red); }
+.ck.ok { border-left-color: var(--cyan); }
+.ck.opt { border-left-color: var(--gunmetal); }
+.ck-mark { font: 16px var(--pixel); color: var(--red); text-align: center; }
+.ck.ok .ck-mark { color: var(--cyan); }
+.ck.opt .ck-mark { color: var(--plate); }
+.ck-txt b { display: block; font-size: 14px; font-weight: 600; }
+.ck-txt small { display: block; font-size: 12px; color: var(--plate); }
+.shiplist { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.shiplist li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 70px; gap: 8px; align-items: center; }
+.shiplist .qbar { margin: 0; height: 6px; }
+.shiplist .num, .shiplist .dim, .shiplist .cyan-t { text-align: right; font-size: 14px; }
+@media (max-width: 900px) { .hangar2 { grid-template-columns: minmax(0, 1fr); } }

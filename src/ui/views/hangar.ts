@@ -76,39 +76,6 @@ function slotDetail(s: GameState): string {
 }
 
 
-/** Where fuel comes from, with buttons that go there. */
-function fuelHelp(s: GameState): string {
-  if (!s.oil.oilDepot)
-    return `<div class="fuelhelp"><p class="dim">Fuel is refined from crude oil, which opens with the <b>oil depot</b>: City Center → Mission desk, step 5.</p>
-      <button class="btn ghost sm" data-act="goto-mission">Mission desk</button></div>`;
-  return `<div class="fuelhelp"><p class="dim">Make fuel: mine <b>crude oil</b>, then refine it (2 oil → 1 fuel). Queue both to do it while you're away.</p>
-    <div class="acts"><button class="btn ghost sm" data-act="route" data-to="mining">Mine crude oil</button><button class="btn ghost sm" data-act="route" data-to="refining">Refine fuel</button></div></div>`;
-}
-
-function launchPanel(s: GameState): string {
-  const trip = 'abandoned' as const;
-  const block = launchBlockReason(s, trip);
-  const fuelNeed = tripFuel(s, trip);
-  const fuelHave = countItem(s.inventory, 'fuel');
-  const missing = missingRequired(s);
-  return `<section class="panel launchpanel side-launch">
-    <div class="panel-h"><span>Flight deck</span><span class="num">${s.ship.launches} launch${s.ship.launches === 1 ? '' : 'es'} · ${s.ship.crashes} crash${s.ship.crashes === 1 ? '' : 'es'}</span></div>
-    <div class="duo">
-      <div class="stat"><small>Ship rating</small><b class="num">${Math.round(shipRating(s))}</b></div>
-      <div class="stat"><small>Arrival odds</small><b class="num amber-t">${pct(arrivalChance(s, trip))}</b></div>
-    </div>
-    <div class="trips">
-      <div class="trip on"><b>${esc(TRIPS.abandoned.name)}</b><span class="num">${fmt(fuelNeed)} fuel · you have <span class="${fuelHave >= fuelNeed ? 'cyan-t' : 'short'}">${fmt(fuelHave)}</span></span></div>
-      <div class="trip locked"><b>${esc(TRIPS.beltHop.name)}</b><span class="num">${fmt(tripFuel(s, 'beltHop'))} fuel · Phase 2</span></div>
-    </div>
-    ${s.ship.repairBill > 0 ? `<div class="repair"><span>Repairs due: <b class="num red-t">${fmt(Math.ceil(s.ship.repairBill))} cr</b></span><button class="btn ghost sm" data-act="pay-repairs" ${s.credits < s.ship.repairBill ? 'disabled' : ''}>Pay repairs</button></div>` : ''}
-    ${missing.length ? `<p class="dim">Still needed to launch: ${missing.map((m) => PARTS.find((p) => p.id === m)!.name.toLowerCase()).join(', ')}.</p>` : ''}
-    ${fuelHave < fuelNeed ? fuelHelp(s) : ''}
-    <button class="btn ${block ? 'locked' : 'amber'} wide launch-btn" data-act="launch" ${block ? 'disabled' : ''}>${block ? esc(block) : `Launch · ${pct(arrivalChance(s, trip))} to arrive`}</button>
-    ${s.ship.arrived ? '<p class="cyan-t">You\'ve reached the abandoned colony. Phase 2 continues from here.</p>' : ''}
-  </section>`;
-}
-
 /** The best tier you can build now (Crafting level and home rank), or Basic. */
 function bestTier(s: GameState): Tier {
   return [...TIER_ORDER].reverse().find((t) => level(s, 'crafting') >= TIERS[t].craftingLevel && rankForRep(s.rep[HOME_COLONY]) >= TIERS[t].homeRank) ?? 'basic';
@@ -126,7 +93,7 @@ function tierBuild(s: GameState, slot: PartSlot, t: Tier, compact: boolean): str
 /** Ship parts in the Workshop (clarity pass): one row per part with the tier worth building now. */
 export function shipPartsList(s: GameState): string {
   if (!s.oil.hangar)
-    return `<p class="note">Ship parts are built once the Authority opens a hangar bay to you: <b>oil depot mission, step 2</b> (City Center → Mission desk).</p>`;
+    return `<p class="note">Ship parts are built once Deepcore Colony opens a hangar bay to you: <b>oil depot mission, step 2</b> (City Center → Mission desk).</p>`;
   const best = bestTier(s);
   const rows = PARTS.map((def) => {
     const part = s.ship.parts[def.id];
@@ -155,24 +122,60 @@ export function shipPartsList(s: GameState): string {
     <h2>Exterior parts</h2><ul class="partrows">${rows}</ul>`;
 }
 
+/** The hangar (clarity pass): a launch checklist with a fix for every missing item, one Launch button, and the ship below. */
 export function hangarScreen(s: GameState): string {
   if (!s.oil.hangar)
     return `${banner('Deepcore Colony // Bay 02', 'Hangar')}
-      <div class="scene-box">${hangarScene(false)}</div>
-      <p class="note">The Authority opens a hangar bay to you after <b>oil depot step 2: Bronze for the scaffold</b> (City Center → Mission desk).</p>`;
-  const any = Object.keys(s.ship.parts).length > 0;
-  const name = s.ship.awarded ? 'Government vessel' : 'Starter hauler';
-  return `${banner('Deepcore Colony // Bay 02', name, ['Arrival odds', pct(arrivalChance(s, 'abandoned'))])}
-    <div class="tabs"><span class="tab on">Exterior</span><span class="tab dis">Interior · later</span></div>
-    <div class="scene-box">${hangarScene(any)}</div>
-    <div class="hangargrid">
-      <section>
-        <h2>Exterior parts</h2>
-        <div class="partslots">${PARTS.map((p) => slotTile(s, p.id, false, true)).join('')}</div>
-        <h2>Systems</h2>
-        <div class="partslots">${SYSTEMS.map((x) => slotTile(s, x.id, true, true)).join('')}</div>
-        <p class="dim">Parts are built in the Workshop. <button class="btn ghost sm" data-act="route" data-to="crafting">Build or upgrade parts</button></p>
+      <div class="scene-box slim">${hangarScene(false)}</div>
+      <p class="note">Deepcore Colony opens a hangar bay to you at <b>oil depot mission step 2: Bronze for the scaffold</b> (City Center → Mission desk).</p>`;
+  const trip = 'abandoned' as const;
+  const odds = arrivalChance(s, trip);
+  const block = launchBlockReason(s, trip);
+  const fuelNeed = tripFuel(s, trip);
+  const fuelHave = countItem(s.inventory, 'fuel');
+  const check = (ok: boolean, label: string, detail: string, fix = '') =>
+    `<li class="ck${ok ? ' ok' : ''}"><span class="ck-mark" aria-hidden="true">${ok ? '✓' : '✗'}</span><span class="ck-txt"><b>${label}</b><small>${detail}</small></span>${ok ? '' : fix}</li>`;
+  const partItems = PARTS.filter((p) => p.weight > 0)
+    .map((def) => {
+      const part = s.ship.parts[def.id];
+      const fix = `<button class="btn ghost sm" data-act="build-slot" data-slot="${def.id}">Build</button>`;
+      if (!def.required) {
+        const li = check(!!part, def.name, part ? `${TIERS[part.tier].name}, quality ${part.quality}` : `Optional: adds up to ${Math.round(def.weight * 100)}% to your odds`, fix);
+        return part ? li : li.replace('class="ck"', 'class="ck opt"').replace('✗', '○');
+      }
+      return check(!!part, def.name, part ? `${TIERS[part.tier].name}, quality ${part.quality}` : 'Needed to launch', fix);
+    })
+    .join('');
+  const fuelFix = !s.oil.oilDepot
+    ? '<button class="btn ghost sm" data-act="goto-mission">Mission desk</button>'
+    : `<button class="btn ghost sm" data-act="route" data-to="${countItem(s.inventory, 'crudeOil') >= 2 ? 'refining' : 'mining'}">${countItem(s.inventory, 'crudeOil') >= 2 ? 'Refine fuel' : 'Mine oil'}</button>`;
+  const fuelDetail = !s.oil.oilDepot ? 'Fuel comes from crude oil, which opens at oil depot mission step 5' : 'Mine crude oil, refine 2 oil into 1 fuel. Better engines burn less';
+  const items = [
+    s.colony === HOME_COLONY ? '' : check(false, 'Be at Deepcore Colony', 'Launches leave from this hangar', '<button class="btn ghost sm" data-act="route" data-to="map">Map</button>'),
+    partItems,
+    check(fuelHave >= fuelNeed, `Fuel ${fmt(fuelHave)} / ${fmt(fuelNeed)}`, fuelDetail, fuelFix),
+    s.ship.repairBill > 0
+      ? check(false, `Repairs due: ${fmt(Math.ceil(s.ship.repairBill))} cr`, 'From your last crash', `<button class="btn ghost sm" data-act="pay-repairs" ${s.credits < s.ship.repairBill ? 'disabled' : ''}>Pay</button>`)
+      : '',
+  ].join('');
+  const parts = [...PARTS.map((def) => {
+    const part = s.ship.parts[def.id];
+    return `<li><span>${esc(def.name)}</span>${part ? `<i class="qbar"><b style="width:${part.quality}%"></b></i><span class="num">${TIERS[part.tier].name[0]} · q${part.quality}</span>` : '<i class="qbar"></i><span class="dim">empty</span>'}</li>`;
+  }), ...SYSTEMS.map((x) => `<li><span>${esc(x.name)}</span><i class="qbar"><b style="width:${s.ship.systems.includes(x.id) ? 100 : 0}%"></b></i><span class="${s.ship.systems.includes(x.id) ? 'cyan-t' : 'dim'}">${s.ship.systems.includes(x.id) ? 'on' : 'off'}</span></li>`)].join('');
+  return `${banner('Deepcore Colony // Bay 02', s.ship.awarded ? 'Government vessel' : 'Starter hauler', ['Arrival odds', pct(odds)])}
+    <div class="scene-box slim">${hangarScene(Object.keys(s.ship.parts).length > 0)}</div>
+    <div class="hangar2">
+      <section class="panel launchcheck">
+        <div class="panel-h"><span>Ready to launch?</span><span class="num">${s.ship.launches} launch${s.ship.launches === 1 ? '' : 'es'} · ${s.ship.crashes} crash${s.ship.crashes === 1 ? '' : 'es'}</span></div>
+        <p class="dim">Destination: the abandoned colony. Your odds are your ship's rating (${Math.round(shipRating(s))}): better parts, better odds. Fuel is spent either way; a failure means turning back, an encounter or a crash.</p>
+        <ul class="cklist">${items}</ul>
+        <button class="btn ${block ? 'locked' : 'amber'} wide launch-btn" data-act="launch" ${block ? 'disabled' : ''}>${block ? esc(block) : `Launch · ${pct(odds)} to arrive`}</button>
+        ${s.ship.arrived ? '<p class="cyan-t">You\'ve reached the abandoned colony. Phase 2 continues from there.</p>' : ''}
       </section>
-      ${launchPanel(s)}
+      <section class="panel shipcard">
+        <div class="panel-h"><span>Your ship</span></div>
+        <ul class="shiplist">${parts}</ul>
+        <button class="btn ghost sm" data-act="route-parts">Build or upgrade parts</button>
+      </section>
     </div>`;
 }

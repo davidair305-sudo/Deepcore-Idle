@@ -418,6 +418,10 @@ function onClick(e: MouseEvent): void {
     case 'hangar-slot':
       ui.hangarSlot = d.slot!;
       break;
+    case 'route-parts':
+      ui.craftTab = 'parts';
+      ui.route = 'crafting';
+      break;
     case 'craft-tab':
       ui.craftTab = d.tab as 'items' | 'parts';
       break;
@@ -610,7 +614,7 @@ export function start(container: HTMLElement): void {
     } else notable = tick(dt);
     if (store.prestigeJustAwarded) {
       store.prestigeJustAwarded = false;
-      toast('The Authority awards you a government vessel and a work robot! Check the hangar.');
+      toast('Deepcore Colony awards you a government vessel and a work robot! Check the hangar.');
     }
     sinceRender += dt;
     const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLSelectElement || document.activeElement instanceof HTMLTextAreaElement;

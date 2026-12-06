@@ -62,7 +62,7 @@ export function describeEvent(e: GameEvent): { text: string; tone: LogEntry['ton
     case 'assembled':
       return { text: `Hangar: ${targetName(e)} installed${e.target.startsWith('system:') ? '' : ` (quality ${e.quality})`}`, tone: 'good' };
     case 'prestige':
-      return { text: 'The Authority awards you a government vessel and a work robot!', tone: 'good' };
+      return { text: 'Deepcore Colony awards you a government vessel and a work robot!', tone: 'good' };
   }
 }
 

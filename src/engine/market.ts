@@ -9,7 +9,7 @@ import { unitValue } from './value';
 // Instant ways to cash out (GDD "Economy"), plus the kit trader. There's no
 // market buying in v0.1 (decision D3).
 
-/** Broker (home only): 60% of value in credits, 20% as Authority reputation. */
+/** Broker (home only): 60% of value in credits, 20% as home (Deepcore Colony) reputation. */
 export const BROKER_CREDIT_SHARE = 0.6;
 export const BROKER_REP_SHARE = 0.2;
 /** Donating (any colony): 20% of value in credits, 80% as that colony's reputation. */

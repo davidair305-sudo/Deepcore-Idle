@@ -112,7 +112,7 @@ export function returnScreen(s: GameState, a: Away, now: number): string {
   return `<div class="rs" role="dialog" aria-modal="true" aria-labelledby="rs-title" data-act="rs-skip">
     <div class="rs-panel">
       <div class="rs-top">
-        <div><small class="kicker">Shift report // ${esc(colony.id === 'authority' ? 'Deepcore Colony' : colony.name)}</small>
+        <div><small class="kicker">Shift report // ${esc(colony.name)}</small>
           <h2 id="rs-title" class="rs-title">Welcome back, miner.</h2>
           <p class="num rs-away">Away ${duration(a.awayMs)}${a.effectiveMs < a.awayMs - 60_000 ? ` <span class="dim">(counted as ${duration(a.effectiveMs)}: time after 24 h counts at half)</span>` : ''}</p></div>
         <div class="rs-skipwrap"><span class="logo-big" aria-hidden="true"></span><button class="btn ghost sm" data-act="rs-skip">Skip</button></div>

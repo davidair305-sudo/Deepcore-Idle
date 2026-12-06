@@ -64,7 +64,7 @@ function sitePanel(s: GameState, id: MapSite): string {
   const st = siteState(s, id);
   if (id === 'oil')
     return `<small class="kicker">Deepcore Colony</small><h2 class="site-h">Oil fields</h2><span class="tag ${st === 'open' ? 'cyan' : 'grey'}">${st === 'open' ? 'Open' : 'Locked'}</span>
-      <p>The only oil on the asteroid. ${s.oil.oilDepot ? 'Your depot is pumping: mine <b>crude oil</b> in Deepcore Colony’s Mining quarter, then refine it into ship fuel.' : 'The Authority opens it when you finish the <b>oil depot</b> mission at City Center.'}</p>`;
+      <p>The only oil on the asteroid. ${s.oil.oilDepot ? 'Your depot is pumping: mine <b>crude oil</b> in Deepcore Colony’s Mining quarter, then refine it into ship fuel.' : 'Deepcore Colony opens it when you finish the <b>oil depot</b> mission at City Center.'}</p>`;
   if (id === 'abandoned')
     return `<small class="kicker">Off the asteroid</small><h2 class="site-h">Abandoned colony</h2>${s.ship.arrived ? '<span class="tag cyan">Visited · Phase 2</span>' : '<span class="tag grey">Needs a ship</span>'}
       <p>An empty claim on a small rock past the night side: no fees, no rules, no one to ask. You'll need a ship that can launch, and some luck, to get there. Your first destination once you leave the asteroid.</p>`;
@@ -341,7 +341,7 @@ function missionTab(s: GameState): string {
   const reason = oilBlockReason(s);
   const r = step?.reward;
   const reward = r
-    ? [r.rep && `+${fmt(r.rep)} Authority rep`, r.credits && `+${fmt(r.credits)} cr`, r.xp && `+${fmt(r.xp.amount)} ${r.xp.skill} XP`, r.kit && KITS.find((k) => k.id === r.kit)?.name, r.hangar && 'Hangar opens', r.token && 'Depot token', r.oilDepot && 'Oil depot + oil depot kit']
+    ? [r.rep && `+${fmt(r.rep)} Deepcore Colony rep`, r.credits && `+${fmt(r.credits)} cr`, r.xp && `+${fmt(r.xp.amount)} ${r.xp.skill} XP`, r.kit && KITS.find((k) => k.id === r.kit)?.name, r.hangar && 'Hangar opens', r.token && 'Depot token', r.oilDepot && 'Oil depot + oil depot kit']
         .filter(Boolean)
         .join(' · ')
     : '';

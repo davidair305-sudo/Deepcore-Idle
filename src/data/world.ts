@@ -11,8 +11,8 @@ export const SKILLS: readonly { id: SkillId; name: string }[] = [
 export const COLONIES: readonly Colony[] = [
   {
     id: 'authority',
-    name: 'Deepcore Colony Authority',
-    shortName: 'Authority',
+    name: 'Deepcore Colony',
+    shortName: 'Deepcore Colony',
     ores: ['copper', 'tin', 'iron', 'nickel', 'cobalt', 'crudeOil'],
     bars: ['bronze', 'steel', 'cobaltSteel', 'fuel'],
     startingFee: 0.6,
@@ -23,7 +23,7 @@ export const COLONIES: readonly Colony[] = [
   {
     id: 'union',
     name: "Miners' Union Deepshafts",
-    shortName: 'Union',
+    shortName: "Miners' Union",
     ores: ['cobalt', 'silicate', 'ferrocite', 'titanium', 'gravium'],
     bars: ['cobaltSteel', 'ferroTitanium'],
     startingFee: 0.75,
@@ -34,7 +34,7 @@ export const COLONIES: readonly Colony[] = [
   {
     id: 'corporate',
     name: 'Corporate Claim',
-    shortName: 'Corporate',
+    shortName: 'Corporate Claim',
     ores: ['gravium', 'cryolite', 'palladium', 'nullstone'],
     bars: ['ferroTitanium', 'gravsteel'],
     startingFee: 0.85,
@@ -84,7 +84,7 @@ export interface OilStep {
   };
 }
 
-// GDD "Oil depot chain rewards". Reputation goes to the Authority.
+// GDD "Oil depot chain rewards". Reputation goes to Deepcore Colony.
 export const OIL_CHAIN: readonly OilStep[] = [
   {
     name: 'Ore for the depot',
