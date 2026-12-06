@@ -201,7 +201,8 @@ export function checkIn(s: GameState, now: number, rng: Rng, log?: (r: LaunchRes
     for (const id of Object.keys(s.inventory)) if (!keep.has(id) || (id === goal.item && !ship)) donate(s, id, countItem(s.inventory, id));
   }
   // An assembly that's ready goes first in the queue.
-  if (ship && assemblyBlockReason(s, ship.target) === null) steps.unshift({ kind: 'assemble', target: ship.target, colony: HOME_COLONY });
+  // Every assembly that's ready goes first in the queue (materials and fees counted together).
+  steps.unshift(...readyAssemblies(s, ship?.target).map((target): StepInput => ({ kind: 'assemble', target, colony: HOME_COLONY })));
 
   const units = goal.units ?? Math.max(1, Math.floor(CHECK_IN_MS / msPerUnit(s, goal.item)));
   if (canMake(s, goal.item, true)) steps.push(...planSteps(s, goal.item, units));
@@ -266,9 +267,33 @@ export function shipGoal(s: GameState): ShipGoal | null {
   if (t === 'fuel') return { target: '', need: { item: 'fuel', units: tripFuel(s, 'abandoned') * FUEL_LAUNCHES_PER_PLAN }, needCredits: false };
   const a = parseAssembly(t)!;
   const short = Object.entries(a.recipe).find(([id, n]) => countItem(s.inventory, id) < n);
+  // While building the first (Basic) ship, make enough of an input for every missing part at once.
+  let units = short?.[1] ?? 0;
+  if (short && a.kind === 'part' && a.tier === 'basic') {
+    units = LAUNCH_PARTS.filter((p) => !s.ship.parts[p]).reduce((sum, p) => sum + (parseAssembly(partTarget(p, 'basic'))!.recipe[short[0]] ?? 0), 0);
+  }
   return {
     target: t,
-    need: short ? { item: short[0], units: short[1] } : null,
+    need: short ? { item: short[0], units } : null,
     needCredits: s.credits < a.fee,
   };
+}
+
+/** Assemblies the player can afford together right now: the goal first, then other missing Basic parts. */
+function readyAssemblies(s: GameState, first: string | undefined): string[] {
+  const order = [first, ...LAUNCH_PARTS.filter((p) => !s.ship.parts[p]).map((p) => partTarget(p, 'basic'))].filter((t): t is string => !!t && t !== '');
+  const used = new Map<string, number>();
+  let credits = s.credits;
+  const out: string[] = [];
+  for (const t of [...new Set(order)]) {
+    if (out.length >= s.queueSlots) break;
+    if (assemblyBlockReason(s, t) !== null) continue;
+    const a = parseAssembly(t)!;
+    const fits = Object.entries(a.recipe).every(([id, n]) => countItem(s.inventory, id) - (used.get(id) ?? 0) >= n) && credits >= a.fee;
+    if (!fits) continue;
+    for (const [id, n] of Object.entries(a.recipe)) used.set(id, (used.get(id) ?? 0) + n);
+    credits -= a.fee;
+    out.push(t);
+  }
+  return out;
 }

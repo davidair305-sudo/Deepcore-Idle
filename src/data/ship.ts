@@ -47,55 +47,57 @@ export interface TierDef {
 }
 
 export const TIERS: Record<Tier, { -readonly [K in keyof TierDef]: TierDef[K] }> = {
-  basic: { id: 'basic', name: 'Basic', craftingLevel: 10, fee: 5_000, homeRank: 0, minutes: 10, qualityBonus: 0 },
+  basic: { id: 'basic', name: 'Basic', craftingLevel: 10, fee: 2_500, homeRank: 0, minutes: 10, qualityBonus: 0 },
   improved: { id: 'improved', name: 'Improved', craftingLevel: 25, fee: 50_000, homeRank: 4, minutes: 30, qualityBonus: 12 },
   advanced: { id: 'advanced', name: 'Advanced', craftingLevel: 45, fee: 250_000, homeRank: 7, minutes: 60, qualityBonus: 25 },
 };
 export const TIER_ORDER: readonly Tier[] = ['basic', 'improved', 'advanced'];
 
+// Basic parts are scrap-metal builds straight from bars (decision P5, option 3):
+// fewer production stages, so a junk ship can fly early.
 export const PART_RECIPES: Record<PartSlot, Record<Tier, Recipe>> = {
   hull: {
-    basic: { steelPlating: 20, bronzeFittings: 20 },
+    basic: { steel: 10, bronze: 10 },
     improved: { hullFrameSection: 20, steelPlating: 10 },
     advanced: { hullFrameSection: 30, gravsteel: 10 },
   },
   engines: {
-    basic: { bronzeFittings: 30, steel: 20 },
+    basic: { bronze: 15, steel: 8 },
     improved: { powerCoreCell: 15, cobaltSteel: 10 },
     advanced: { engineCoil: 20, powerCoreCell: 10 },
   },
   cockpit: {
-    basic: { steelPlating: 10, polishedGem: 5 },
+    basic: { steel: 6, polishedGem: 2 },
     improved: { lifeSupportModule: 10, steelPlating: 10 },
     advanced: { lifeSupportModule: 15, navCircuit: 5 },
   },
   landingGear: {
-    basic: { steel: 30, bronzeFittings: 10 },
+    basic: { steel: 12, bronze: 4 },
     improved: { ferroTitanium: 10, steelPlating: 10 },
     advanced: { gravsteel: 10, ferroTitanium: 10 },
   },
   nose: {
-    basic: { steelPlating: 15 },
+    basic: { bronze: 12 },
     improved: { cobaltSteel: 15, steelPlating: 5 },
     advanced: { ferroTitanium: 15, cryolite: 30 },
   },
   wings: {
-    basic: { cargoHoldSection: 10 },
+    basic: { bronze: 8, steel: 4 },
     improved: { hullFrameSection: 10 },
     advanced: { ferroTitanium: 20, gravsteel: 5 },
   },
   miningRig: {
-    basic: { bronzeFittings: 20, steel: 10 },
+    basic: { bronze: 10, steel: 4 },
     improved: { powerCoreCell: 10, cobaltSteel: 10 },
     advanced: { engineCoil: 10, gravsteel: 10 },
   },
   paint: {
-    basic: { polishedGem: 5, bronze: 20 },
+    basic: { polishedGem: 2, bronze: 8 },
     improved: { polishedGem: 10, cobaltSteel: 5 },
     advanced: { gravsteelGemCirclet: 2, polishedGem: 10 },
   },
   lights: {
-    basic: { polishedGem: 5, bronzeFittings: 5 },
+    basic: { polishedGem: 2, bronze: 4 },
     improved: { steelGemAmulet: 3, powerCoreCell: 3 },
     advanced: { navCircuit: 3, polishedGem: 10 },
   },

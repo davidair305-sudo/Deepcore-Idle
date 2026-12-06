@@ -216,7 +216,7 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
 | D18 | **Fuel cost depends on the trip**: belt hops between colonies (export contracts, Phase 2) are light but never free; leaving the asteroid costs much more. Better engines burn less | **Decided** |
 | D19 | Arriving at the abandoned colony shows a **Phase 2 screen**; the save is kept | **Decided** |
 | D20 | A crash gets its own **"Ooopsie, we crashed. Damage report"** screen: part damage, fuel lost and a repair bill | **Decided** |
-| P5 | Pacing gap from S6: accept (own 50% ship is a ~4-week chase, the awarded ship is the 2-week path) or speed up (cheaper Basic recipes, faster oil depot, XP ×8)? | **Open** |
+| D21 | Pacing (P5, option 3): Basic parts are cheap scrap-metal builds straight from bars (first launch ~day 10); a self-built 50% ship stays a ~4-week chase, and the awarded ship is the ~2-week path to 50% | **Decided** |
 | P2 | Quality formulas, tiers and arrival chance = ship quality % (section 3) | Proposed |
 | D11 | The awarded ship has quality ~50 (about 50% arrival odds); a well-crafted ship beats it | **Decided** |
 | D14 | Stall: list several wares, sold one unit at a time **in list order**. Each ware's price slider starts at market price (100%), range 25–300%. Speed = e^((n − p)/n), max 3×, where n is the normal-speed price: 100% at Trading 1, rising 0.25% per level to ~124.5% at 99. Running the stall is an **action** (queueable) | **Decided** |

@@ -37,7 +37,7 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
 
   | Tier | Crafting level | Install fee | Home rank needed | Design quality bonus |
   | --- | --- | --- | --- | --- |
-  | Basic | 10 | 5,000 cr | — | +0 |
+  | Basic | 10 | 2,500 cr | — | +0 |
   | Improved | 25 | 50,000 cr | 4 | +12 |
   | Advanced | 45 | 250,000 cr | 7 | +25 |
 
@@ -49,15 +49,15 @@ A missing nose or wing counts as quality 0 in the odds. A missing hull, engines,
 
   | Part | Basic | Improved | Advanced |
   | --- | --- | --- | --- |
-  | Hull | 20 steel plating + 20 bronze fittings | 20 hull frame sections + 10 steel plating | 30 hull frame sections + 10 gravsteel |
-  | Engines | 30 bronze fittings + 20 steel | 15 power core cells + 10 cobalt steel | 20 engine coils + 10 power core cells |
-  | Cockpit | 10 steel plating + 5 polished gems | 10 life support modules + 10 steel plating | 15 life support modules + 5 nav circuits |
-  | Landing gear | 30 steel + 10 bronze fittings | 10 ferro-titanium + 10 steel plating | 10 gravsteel + 10 ferro-titanium |
-  | Nose | 15 steel plating | 15 cobalt steel + 5 steel plating | 15 ferro-titanium + 30 cryolite |
-  | Wings | 10 cargo hold sections | 10 hull frame sections | 20 ferro-titanium + 5 gravsteel |
-  | Mining rig | 20 bronze fittings + 10 steel | 10 power core cells + 10 cobalt steel | 10 engine coils + 10 gravsteel |
-  | Paint | 5 polished gems + 20 bronze | 10 polished gems + 5 cobalt steel | 2 gravsteel gem circlets + 10 polished gems |
-  | Lights | 5 polished gems + 5 bronze fittings | 3 steel gem amulets + 3 power core cells | 3 nav circuits + 10 polished gems |
+  | Hull | 10 steel + 10 bronze | 20 hull frame sections + 10 steel plating | 30 hull frame sections + 10 gravsteel |
+  | Engines | 15 bronze + 8 steel | 15 power core cells + 10 cobalt steel | 20 engine coils + 10 power core cells |
+  | Cockpit | 6 steel + 2 polished gems | 10 life support modules + 10 steel plating | 15 life support modules + 5 nav circuits |
+  | Landing gear | 12 steel + 4 bronze | 10 ferro-titanium + 10 steel plating | 10 gravsteel + 10 ferro-titanium |
+  | Nose | 12 bronze | 15 cobalt steel + 5 steel plating | 15 ferro-titanium + 30 cryolite |
+  | Wings | 8 bronze + 4 steel | 10 hull frame sections | 20 ferro-titanium + 5 gravsteel |
+  | Mining rig | 10 bronze + 4 steel | 10 power core cells + 10 cobalt steel | 10 engine coils + 10 gravsteel |
+  | Paint | 2 polished gems + 8 bronze | 10 polished gems + 5 cobalt steel | 2 gravsteel gem circlets + 10 polished gems |
+  | Lights | 2 polished gems + 4 bronze | 3 steel gem amulets + 3 power core cells | 3 nav circuits + 10 polished gems |
 
 ## 3. Fuel (decision D18)
 
@@ -114,8 +114,10 @@ Quality was made kinder (copper's cap 20 → 35, ore at its level requirement 50
 | Milestone | Target | Sim result |
 | --- | --- | --- |
 | Shift Scheduler | ~day 2 | day 4.5 (the bot finishes oil step 3 first) |
-| First junk launch | ~day 5 | day 13.5 at 19% |
-| Own ship rating, day 7 / 14 / 21 | 50 by day 14–21 | 9 / 20 / 35 (average of 3 runs) |
-| Awarded ship (rank 10) | ~1.5–2 weeks | ~day 15.5 for a reputation-focused bot; not reached in 21 days by a ship-focused one |
+| First launch | early (P5 option 3) | day 10 at ~29% |
+| Own ship rating, day 7 / 14 / 21 | — | 16 / 30 / 30 (average of 3 runs) |
+| Awarded ship (rank 10) | ~1.5–2 weeks | ~day 15.5 for a reputation-focused player |
 
-**Open question for the next session:** a self-built 50% ship in 2–3 weeks isn't reachable yet; a player gets there either through reputation (the awarded ship) or around week 4+ by crafting. See PLAN.md.
+**P5 decided: option 3.** Basic parts are scrap-metal builds straight from bars (fewer production stages) with a 2,500 cr fee. The first launch moved from day 13.5 to day 10. A self-built 50% ship stays a longer chase (~4 weeks); the awarded ship is the ~2-week path to 50%.
+
+

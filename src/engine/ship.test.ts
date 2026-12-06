@@ -52,8 +52,8 @@ describe('ship data', () => {
 describe('assembling', () => {
   it('builds a part: uses inputs and the fee, gives XP, installs it, then the queue moves on', () => {
     const s = hangarReady();
-    addItem(s.inventory, 'steelPlating', 40, 20);
-    addItem(s.inventory, 'bronzeFittings', 20, 20);
+    addItem(s.inventory, 'steel', 40, 10);
+    addItem(s.inventory, 'bronze', 20, 10);
     startAction(s, { kind: 'assemble', target: partTarget('hull', 'basic') });
     const xp0 = s.xp.crafting;
     const r = advance(s, HOUR, quietRng);
@@ -61,8 +61,8 @@ describe('assembling', () => {
     expect(s.ship.parts.hull!.quality).toBeGreaterThan(0);
     expect(s.ship.parts.hull!.quality).toBeLessThanOrEqual(45);
     expect(s.credits).toBe(1_000_000 - TIERS.basic.fee);
-    expect(countItem(s.inventory, 'steelPlating')).toBe(0);
-    expect(s.xp.crafting - xp0).toBe((20 * 90 + 20 * 30) * 0.5);
+    expect(countItem(s.inventory, 'steel')).toBe(0);
+    expect(s.xp.crafting - xp0).toBe((10 * 34 + 10 * 10) * 0.5);
     expect(s.queue).toEqual([]);
     expect(r.events.some((e) => e.type === 'assembled')).toBe(true);
   });
@@ -101,7 +101,7 @@ describe('assembling', () => {
   it('can be queued after other work', () => {
     const s = hangarReady();
     s.queueSlots = 2;
-    addItem(s.inventory, 'steelPlating', 40, 15);
+    addItem(s.inventory, 'bronze', 40, 12);
     expect(enqueue(s, { kind: 'mine', target: 'copper', durationMs: HOUR })).toBeNull();
     expect(enqueue(s, { kind: 'assemble', target: partTarget('nose', 'basic') })).toBeNull();
     advance(s, 2 * HOUR, quietRng);
