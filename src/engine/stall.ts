@@ -99,5 +99,8 @@ export function sellOne(s: GameState, colony: ColonyId): Sale | null {
   return { item: w.item, quality, credits, rep };
 }
 
-/** Trading XP per sale (v9 prototype): 5 plus half the credits earned. */
-export const tradingXpForSale = (credits: number): number => 5 + credits * 0.5;
+/**
+ * Trading XP per sale: 5 plus 10% of the credits earned. (The v9 prototype gave
+ * 50%, which took Trading from 1 to ~30 in one sales push; S8 balance pass.)
+ */
+export const tradingXpForSale = (credits: number): number => 5 + credits * 0.1;
