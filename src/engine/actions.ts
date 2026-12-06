@@ -87,6 +87,9 @@ export function keptOrePerAction(s: GameState, colony: ColonyId, ore: Ore): numb
   return gross * (1 - colonyFee(colony, s.rep[colony]));
 }
 
+/** Crude oil and fuel wait for the oil depot: say where it comes from. */
+export const OIL_DEPOT_LOCK = 'Opens with the oil depot (mission step 5)';
+
 /** Why a step can't run right now, or null if it can. */
 export function blockReason(s: GameState, step: QueueStep): string | null {
   const colony = getColony(step.colony);
@@ -94,16 +97,16 @@ export function blockReason(s: GameState, step: QueueStep): string | null {
     const ore = getOre(step.target);
     if (!ore) return `${step.target} isn't an ore`;
     if (!colony.ores.includes(ore.id)) return `${ore.name} isn't mined at ${colony.shortName}`;
+    if (ore.needsOilDepot && !s.oil.oilDepot) return OIL_DEPOT_LOCK;
     if (level(s, 'mining') < ore.miningLevel) return `Needs Mining ${ore.miningLevel}`;
-    if (ore.needsOilDepot && !s.oil.oilDepot) return 'Opens with the oil depot';
     return null;
   }
   if (step.kind === 'refine') {
     const bar = getBar(step.target);
     if (!bar) return `${step.target} isn't a bar`;
     if (!colony.bars.includes(bar.id)) return `${bar.name} isn't refined at ${colony.shortName}`;
+    if (bar.needsOilDepot && !s.oil.oilDepot) return OIL_DEPOT_LOCK;
     if (level(s, 'refining') < bar.refiningLevel) return `Needs Refining ${bar.refiningLevel}`;
-    if (bar.needsOilDepot && !s.oil.oilDepot) return 'Opens with the oil depot';
     if (!hasInputs(s, bar.recipe)) return `Out of materials for ${bar.name}`;
     return null;
   }

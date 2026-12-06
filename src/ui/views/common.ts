@@ -115,33 +115,6 @@ function stepLabel(step: Pick<QueueStep, 'kind' | 'target' | 'colony'>): string 
   return `${VERB[step.kind]} ${targetName(step)} · ${getColony(step.colony).shortName}`;
 }
 
-/** The running action plus the rest of the queue. */
-export function queuePanel(s: GameState): string {
-  const head = s.queue.length ? '' : `<div class="now idle">Nothing queued. Start an action on a skill screen.</div>`;
-  const rows = s.queue
-    .map(
-      (st, i) => `<li${i === 0 ? ' class="run"' : ''}><span>${i + 1}. ${esc(stepLabel(st))}${
-        st.durationMs != null ? ` · ${duration(st.durationMs)}` : ''
-      }</span><button class="x" data-act="unqueue" data-i="${i}" aria-label="Remove step ${i + 1}">✕</button></li>`,
-    )
-    .join('');
-  const hours = [0, 1, 2, 4, 6, 8, 12];
-  return `<section class="panel queue">
-    <div class="panel-h"><span>Shift queue</span><span class="num">${s.queue.length}/${s.queueSlots} slots</span></div>
-    ${head}
-    ${s.queue.length ? `<ol class="qlist">${rows}</ol>` : ''}
-    <div class="qctl">
-      <label>Time limit for steps you add
-        <select data-act="qhours">${hours
-          .map((h) => `<option value="${h}"${ui.queueHours === h ? ' selected' : ''}>${h === 0 ? 'Until stopped' : `${h} h`}</option>`)
-          .join('')}</select>
-      </label>
-      ${s.queue.length ? '<button class="btn ghost sm" data-act="stopall">Stop all</button>' : ''}
-    </div>
-    ${s.queueSlots < 2 ? '<p class="note">More queue slots come from your ship: the Shift Scheduler and the Nav Computer.</p>' : ''}
-  </section>`;
-}
-
 export function standingPanel(s: GameState): string {
   return `<section class="panel">
     <div class="panel-h"><span>Colony standing</span></div>
@@ -169,10 +142,6 @@ export function logPanel(): string {
     })
     .join('');
   return `<section class="panel log"><div class="panel-h"><span>Ops log</span></div><ul>${rows || '<li>Nothing yet.</li>'}</ul></section>`;
-}
-
-export function rightColumn(s: GameState): string {
-  return `<aside class="rcol">${queuePanel(s)}${standingPanel(s)}${logPanel()}</aside>`;
 }
 
 /** An item card's icon + name block. */

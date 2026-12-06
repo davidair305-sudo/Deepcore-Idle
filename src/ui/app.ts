@@ -66,7 +66,7 @@ function devPanel(): string {
     <button class="btn ghost sm" data-act="dev-ff" data-h="12">+12 h</button>
     <button class="btn ghost sm" data-act="dev-slots">Queue slots +1</button>
     <button class="btn ghost sm" data-act="dev-cash">+10k credits</button>
-    <button class="btn ghost sm" data-act="dev-ship">Skip to ship test</button>
+    ${ui.preview ? '<button class="btn ghost sm" data-act="dev-ship">Skip to ship test</button>' : ''}
     <button class="btn ghost sm" data-act="dev-away" data-h="8">Pretend away 8 h</button>
     <button class="btn ghost sm" data-act="dev-reset">Reset save</button></div>`;
 }
@@ -498,7 +498,12 @@ function onClick(e: MouseEvent): void {
     case 'dev-reset':
       if (armed('dev-reset', 'Tap Reset save again to wipe this game')) resetGame();
       break;
+    case 'goto-mission':
+      ui.cityTab = 'mission';
+      goToGoal({ title: '', detail: '', progress: null, route: 'city', cityTab: 'mission', colony: 'authority', go: '' });
+      break;
     case 'dev-ship': {
+      if (!ui.preview) break;
       // Jump to the ship: oil chain done, hangar and depot open, skills and materials for a Basic ship and fuel.
       s.oil = { step: 5, sales: 25_000, token: false, hangar: true, oilDepot: true };
       s.xp.mining = Math.max(s.xp.mining, 300_000);
@@ -555,7 +560,9 @@ function onInput(e: Event): void {
 export function start(container: HTMLElement): void {
   root = container;
   const params = new URLSearchParams(location.search);
-  ui.dev = import.meta.env.DEV || params.get('dev') === '1' || (window as { __DEEPCORE_DEV__?: boolean }).__DEEPCORE_DEV__ === true;
+  // The private preview build sets __DEEPCORE_DEV__; only it gets save-rewriting shortcuts like Skip to ship test.
+  ui.preview = (window as { __DEEPCORE_DEV__?: boolean }).__DEEPCORE_DEV__ === true;
+  ui.dev = import.meta.env.DEV || params.get('dev') === '1' || ui.preview;
   load();
   render();
   showReturnScreen();

@@ -74,6 +74,15 @@ function slotDetail(s: GameState): string {
 }
 
 
+/** Where fuel comes from, with buttons that go there. */
+function fuelHelp(s: GameState): string {
+  if (!s.oil.oilDepot)
+    return `<div class="fuelhelp"><p class="dim">Fuel is refined from crude oil, which opens with the <b>oil depot</b>: City Center → Mission desk, step 5.</p>
+      <button class="btn ghost sm" data-act="goto-mission">Mission desk</button></div>`;
+  return `<div class="fuelhelp"><p class="dim">Make fuel: mine <b>crude oil</b>, then refine it (2 oil → 1 fuel). Queue both to do it while you're away.</p>
+    <div class="acts"><button class="btn ghost sm" data-act="route" data-to="mining">Mine crude oil</button><button class="btn ghost sm" data-act="route" data-to="refining">Refine fuel</button></div></div>`;
+}
+
 function launchPanel(s: GameState): string {
   const trip = 'abandoned' as const;
   const block = launchBlockReason(s, trip);
@@ -92,7 +101,7 @@ function launchPanel(s: GameState): string {
     </div>
     ${s.ship.repairBill > 0 ? `<div class="repair"><span>Repairs due: <b class="num red-t">${fmt(Math.ceil(s.ship.repairBill))} cr</b></span><button class="btn ghost sm" data-act="pay-repairs" ${s.credits < s.ship.repairBill ? 'disabled' : ''}>Pay repairs</button></div>` : ''}
     ${missing.length ? `<p class="dim">Still needed to launch: ${missing.map((m) => PARTS.find((p) => p.id === m)!.name.toLowerCase()).join(', ')}.</p>` : ''}
-    ${!s.oil.oilDepot ? '<p class="dim">Fuel is refined from crude oil, which opens with the oil depot (City Center → Mission desk).</p>' : ''}
+    ${fuelHave < fuelNeed ? fuelHelp(s) : ''}
     <button class="btn ${block ? 'locked' : 'amber'} wide launch-btn" data-act="launch" ${block ? 'disabled' : ''}>${block ? esc(block) : `Launch · ${pct(arrivalChance(s, trip))} to arrive`}</button>
     ${s.ship.arrived ? '<p class="cyan-t">You\'ve reached the abandoned colony. Phase 2 continues from here.</p>' : ''}
   </section>`;

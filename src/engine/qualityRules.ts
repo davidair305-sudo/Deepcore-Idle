@@ -89,7 +89,8 @@ interface OutcomeRule {
 
 export const CRAFT_OUTCOMES: OutcomeRule[] = [
   { id: 'botched', multiplier: 0.6, bonus: 0, chanceLow: 0.3, chanceHigh: 0 },
-  { id: 'standard', multiplier: 0.85, bonus: 0, chanceLow: 0.6, chanceHigh: 0.15 },
+  // The standard multiplier comes from QUALITY_TUNING.standardMult (0.9) so the sweep can vary it.
+  { id: 'standard', multiplier: 0.9, bonus: 0, chanceLow: 0.6, chanceHigh: 0.15 },
   { id: 'fine', multiplier: 1, bonus: 0, chanceLow: 0.1, chanceHigh: 0.65 },
   { id: 'masterwork', multiplier: 1, bonus: 5, chanceLow: 0, chanceHigh: 0.2 },
 ];

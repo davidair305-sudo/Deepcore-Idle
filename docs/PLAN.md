@@ -8,6 +8,8 @@ Sources reviewed: the GDD, the v9 playable prototype (single HTML artifact), the
 
 ## 1. Review findings
 
+> **Historical (sections 1–3a):** this is the planning-session snapshot from Nov 23. Many proposals here changed later; the **decisions log (section 6)**, `docs/GDD.md` and `docs/SHIP.md` describe the game as built. Read those first.
+
 ### A. Release blockers
 
 | # | Problem | Fix |
@@ -224,7 +226,7 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
 | D22 | Screen structure: **header** (brand, location, fee/rank, map, settings, credits) with an **action bar** under it (what's running with live progress, what's next, Queue and Log drop-downs, Stop); **menu** is navigation only (Skills, Colony); each **screen** holds all the actions for its skill at the colony you're in, full width. Colony standing lives in City Center and on the map | **Decided** |
 | D23 | **Shift planner** (Queue screen, from the action bar's Queue button): each slot with its own time limit, reorder and remove, a forecast per step (start → end, output and quality, inputs used), warnings for steps that won't run or run out early, the plan's finish time, and locked slots with what unlocks them. Engine: `engine/projection.ts` | **Decided** |
 | D24 | **Location rule:** you're always at one colony ("You are here"); you act only where you are, and you move only on the map. Goals and Back to work point you to the map instead of moving you. **Tapping a skill in the menu opens that skill's page** (no pop-ups) with every action at your location as cards, shown first; the next-goal card sits below them on skill pages. Ship assembly needs you at Deepcore Colony | **Decided** |
-| P6 | **Arrival pacing:** the sim player reaches the abandoned colony around day 10–11, because a ~30% ship arrives within a few launches. Keep, or stretch toward 2–3 weeks (higher danger for leaving the asteroid, heavier fuel per launch, or both)? | **Open** |
+| D25 | Arrival pacing (P6): **keep** the ~10–11 day Phase 1 playthrough for v0.1 | **Decided** |
 | P2 | Quality formulas, tiers and arrival chance = ship quality % (section 3) | Proposed |
 | D11 | The awarded ship has quality ~50 (about 50% arrival odds); a well-crafted ship beats it | **Decided** |
 | D14 | Stall: list several wares, sold one unit at a time **in list order**. Each ware's price slider starts at market price (100%), range 25–300%. Speed = e^((n − p)/n), max 3×, where n is the normal-speed price: 100% at Trading 1, rising 0.25% per level to ~124.5% at 99. Running the stall is an **action** (queueable) | **Decided** |

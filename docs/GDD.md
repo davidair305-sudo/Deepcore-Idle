@@ -224,7 +224,7 @@ Rough gem: value 40 (from mining).
 | Shift Scheduler | day 4.5 |
 | Basic ship (all six flight parts) | day 9.5 |
 | First launch | day 10 at ~30% |
-| Arrival (Phase 1 ending) | ~day 10–11 (see open decisions) |
+| Arrival (Phase 1 ending) | ~day 10–11 (kept for v0.1, D25) |
 | Skills at day 21 | Mining 53, Refining 45, Crafting 29, Trading 20 |
 
 ## Roadmap
@@ -238,7 +238,7 @@ Later ideas: 30–40 more ores found by traveling, rare-ore asteroids with a ric
 
 ## Open decisions
 
-- [ ] **Arrival pacing:** players reach the abandoned colony around day 10–11, earlier than the 2–3 week feel (P6 in PLAN.md).
+- [x] Arrival pacing: keep ~10–11 days for v0.1 (D25).
 - [ ] Should a running action keep going when you move to another colony? (It does today.)
 - [ ] Final game title.
 - [ ] Task board bids for NPC refining jobs.

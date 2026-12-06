@@ -244,7 +244,7 @@ describe('effects and the prestige award', () => {
     const s = newGame();
     s.xp.mining = xpForLevel(10);
     startAction(s, { kind: 'mine', target: 'crudeOil' });
-    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: 'Opens with the oil depot' });
+    expect(advance(s, 10_000, quietRng).events[0]).toMatchObject({ reason: 'Opens with the oil depot (mission step 5)' });
     s.oil.oilDepot = true;
     startAction(s, { kind: 'mine', target: 'crudeOil' });
     advance(s, HOUR, quietRng);

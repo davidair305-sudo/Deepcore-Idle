@@ -31,6 +31,8 @@ export const ui = {
   resetArmed: false,
   /** The return screen has been tapped to skip its animation. */
   rsSkipped: false,
+  /** The private preview build (enables save-rewriting dev shortcuts). */
+  preview: false,
   /** Dev tools (?dev=1 or dev build). Never touch offline time (PLAN.md A2). */
   dev: false,
 };
