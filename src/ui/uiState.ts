@@ -1,6 +1,6 @@
 // Screen-only state (not saved): which screen is open and form choices.
 
-export type Route = 'map' | 'mining' | 'refining' | 'crafting' | 'stall' | 'city' | 'inventory' | 'hangar' | 'settings';
+export type Route = 'map' | 'mining' | 'refining' | 'crafting' | 'stall' | 'city' | 'inventory' | 'hangar' | 'settings' | 'queue';
 export type CityTab = 'mission' | 'tasks' | 'present';
 export type TradeTab = 'stall' | 'broker' | 'kits';
 /** Sites on the asteroid map: the three colonies, the oil fields and the abandoned colony. */
@@ -13,7 +13,7 @@ export const ui = {
   /** Site highlighted in the map's side panel (defaults to where you are). */
   mapSite: null as MapSite | null,
   /** Action bar drop-down that's open. */
-  panel: null as 'queue' | 'log' | null,
+  panel: null as 'log' | null,
   /** Part or system selected in the hangar. */
   hangarSlot: 'hull' as string,
   /** Item picked in the stall's inventory grid. */

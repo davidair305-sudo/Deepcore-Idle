@@ -25,6 +25,7 @@ export const ROUTE_NAMES: Record<Route, string> = {
   inventory: 'Inventory',
   hangar: 'Hangar',
   settings: 'Settings',
+  queue: 'Shift queue',
 };
 
 const SKILL_ROUTE: Record<SkillId, Route> = { mining: 'mining', refining: 'refining', crafting: 'crafting', trading: 'stall' };
@@ -59,14 +60,14 @@ export function actionBar(s: GameState): string {
   const nextTxt = next.length
     ? `<small class="kicker">Next</small>${next.map((st) => `<span class="chip">${esc(stepLabel(st))}${st.durationMs != null ? ` · ${duration(st.durationMs)}` : ''}</span>`).join('')}`
     : `<small class="kicker">Next</small><span class="dim">${s.queueSlots > 1 ? 'Nothing queued' : 'One slot: the Shift Scheduler adds a queue'}</span>`;
-  const btn = (id: 'queue' | 'log', label: string) =>
+  const btn = (id: 'log', label: string) =>
     `<button class="btn ghost sm${ui.panel === id ? ' on' : ''}" data-act="panel" data-panel="${id}" aria-expanded="${ui.panel === id}">${label} ${ui.panel === id ? '▴' : '▾'}</button>`;
   return `<div class="abar${cur ? '' : ' is-idle'}">
       ${now}
       <div class="ab-next">${nextTxt}</div>
-      <div class="ab-btns">${btn('queue', `Queue ${s.queue.length}/${s.queueSlots}`)}${btn('log', 'Log')}${cur ? '<button class="btn ghost sm" data-act="stopall">Stop</button>' : ''}</div>
+      <div class="ab-btns"><button class="btn ghost sm${ui.route === 'queue' ? ' on' : ''}" data-act="route" data-to="queue">Queue ${s.queue.length}/${s.queueSlots}</button>${btn('log', 'Log')}${cur ? '<button class="btn ghost sm" data-act="stopall">Stop</button>' : ''}</div>
     </div>
-    ${ui.panel ? `<div class="ab-drop">${ui.panel === 'queue' ? queuePanel(s) : logPanel()}</div>` : ''}`;
+    ${ui.panel === 'log' ? `<div class="ab-drop">${logPanel()}</div>` : ''}`;
 }
 
 export function sidebar(s: GameState): string {

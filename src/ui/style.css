@@ -571,3 +571,37 @@ button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunme
   .abar.is-idle .ab-next { display: none; }
   .hud-top .where small { display: none; }
 }
+
+/* ================= Shift planner (queue screen) ================= */
+.qp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.qp-step { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 16px; align-items: start; background: var(--hull); border-left: 3px solid var(--gunmetal); padding: 16px; }
+.qp-step.run { border-left-color: var(--amber); background: var(--steel); }
+.qp-step.blocked { border-left-color: var(--red); }
+.qp-step.empty, .qp-step.locked { grid-template-columns: 48px minmax(0, 1fr); }
+.qp-step.locked { opacity: 0.6; }
+.qp-num { font-size: 22px; color: var(--cyan); }
+.qp-main { display: flex; flex-direction: column; gap: 4px; }
+.qp-main p { margin: 0; }
+.qp-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: center; }
+.qp-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.qp-name .ic { width: 22px; height: 22px; }
+.qp-name b { font-size: 16px; }
+.qp-when { font-size: 18px; color: var(--bone); }
+.qp-out { font-size: 14px; }
+.qp-out b { color: var(--amber); font-weight: 600; }
+.qp-warn { font-size: 14px; color: var(--amber); }
+.qp-warn.bad { color: var(--red); }
+.qp-ctl { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.qp-limit { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--plate); }
+.qp-limit select, .qp-foot select { min-height: 36px; background: var(--void); border: 1px solid var(--gunmetal); padding: 4px 8px; color: var(--bone); }
+.qp-btns { display: flex; gap: 4px; }
+.qp-sum { padding: 10px 14px; background: var(--hull); border-left: 3px solid var(--cyan); margin: 0 0 12px; }
+.qp-sum.bad { border-left-color: var(--red); }
+.qp-sum.good { border-left-color: var(--cyan); }
+.qp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--plate); }
+.qp-foot select { display: block; margin-top: 4px; }
+@media (max-width: 700px) {
+  .qp-step { grid-template-columns: 34px minmax(0, 1fr); }
+  .qp-ctl { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: flex-end; }
+  .qp-num { font-size: 18px; }
+}

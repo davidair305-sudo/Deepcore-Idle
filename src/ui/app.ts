@@ -16,6 +16,8 @@ import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
 import { launch, launchBlockReason, payRepairs, type LaunchResult } from '../engine/ship';
 import { settingsScreen } from './views/settings';
+import { queueScreen } from './views/queue';
+import { moveStep, setStepDuration } from '../engine/projection';
 import {
   cityScreen,
   craftingScreen,
@@ -38,6 +40,7 @@ const ROUTES: Record<Route, () => string> = {
   inventory: () => inventoryScreen(store.state),
   hangar: () => hangarScreen(store.state),
   settings: () => settingsScreen(),
+  queue: () => queueScreen(store.state, Date.now()),
 };
 
 let root: HTMLElement;
@@ -247,7 +250,7 @@ function onClick(e: MouseEvent): void {
   const item = d.item ?? '';
   switch (d.act) {
     case 'panel':
-      ui.panel = ui.panel === d.panel ? null : (d.panel as 'queue' | 'log');
+      ui.panel = ui.panel === d.panel ? null : 'log';
       break;
     case 'route':
       ui.route = d.to as Route;
@@ -284,6 +287,12 @@ function onClick(e: MouseEvent): void {
     case 'enqueue': {
       const problem = enqueue(s, stepInput(d.kind as ActionKind, d.target!));
       if (problem) toast(problem);
+      break;
+    }
+    case 'step-up':
+    case 'step-down': {
+      const err = moveStep(s, Number(d.i), d.act === 'step-up' ? -1 : 1);
+      if (err) toast(err);
       break;
     }
     case 'unqueue':
@@ -510,6 +519,13 @@ function onInput(e: Event): void {
     save();
   } else if (d.act === 'amount') {
     ui.amounts[d.item!] = Number(el.value);
+  } else if (d.act === 'step-dur') {
+    if (e.type !== 'change') return;
+    const h = el.value === '' ? null : Number(el.value);
+    const err = setStepDuration(store.state, Number(d.i), h == null ? null : h * 3_600_000);
+    if (err) toast(err);
+    save();
+    render();
   } else if (d.act === 'qhours') {
     ui.queueHours = Number(el.value);
   } else if (d.act === 'import-text') {
