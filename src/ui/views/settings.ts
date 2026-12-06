@@ -32,6 +32,10 @@ export function settingsScreen(): string {
       <label class="toggle"><input type="checkbox" data-act="set-tips" ${st.tips ? 'checked' : ''}> Show next-goal tips</label>
       <label class="toggle"><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Level-up sounds</label>
     </section>
+    <section class="panel setting">
+      <div class="panel-h"><span>About</span></div>
+      <p>Deepcore <b>v${esc(__APP_VERSION__)}</b> · Phase 1: The Colony. Your save stays in this browser; use Export to keep a copy.</p>
+    </section>
     <section class="panel setting danger">
       <div class="panel-h"><span>Start over</span></div>
       <p class="dim">Wipes this game. Your current game goes to the backup slot first, so you can undo it once.</p>
