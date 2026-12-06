@@ -32,80 +32,82 @@ function clock(now: number, ms: number): string {
   return days === 0 ? t : days === 1 ? `tomorrow ${t}` : `in ${days} days, ${t}`;
 }
 
-function limitSelect(i: number, current: number | null): string {
+function limitSelect(i: number, current: number | null, kind: string = 'mine'): string {
   const opts = LIMITS.map((h) => {
     const ms = h == null ? null : h * 3_600_000;
-    const label = h == null ? 'Until stopped' : h < 1 ? '30 min' : `${h} h`;
+    const label = h == null ? (kind === 'mine' ? 'Until stopped' : 'Until done') : h < 1 ? '30 min' : `${h} h`;
     return `<option value="${h ?? ''}"${ms === current ? ' selected' : ''}>${label}</option>`;
   });
   if (current != null && !LIMITS.some((h) => h != null && h * 3_600_000 === current)) opts.push(`<option selected value="${current / 3_600_000}">${duration(current)}</option>`);
   return `<label class="qp-limit"><span>Time limit</span><select data-act="step-dur" data-i="${i}" aria-label="Time limit for step ${i + 1}">${opts.join('')}</select></label>`;
 }
 
-function stepCard(s: GameState, p: StepProjection, count: number, now: number): string {
+const KIND_CLASS = { mine: 'k-mine', refine: 'k-refine', craft: 'k-craft', sell: 'k-sell', assemble: 'k-craft' } as const;
+
+/** The plan as blocks on a 24-hour bar, with hour ticks and a marker for when you'd go idle. */
+function timeline(p: QueueProjection, now: number): string {
+  const H = p.horizonMs;
+  const blocks = p.steps
+    .map((st) => {
+      const left = (st.startMs / H) * 100;
+      const width = (((st.endMs ?? H) - st.startMs) / H) * 100;
+      if (width <= 0) return '';
+      return `<span class="tl-block ${KIND_CLASS[st.step.kind]}${st.end === 'blocked' ? ' blocked' : ''}" style="left:${left}%;width:${Math.max(width, 0.8)}%" title="${esc(`${st.index + 1}. ${VERB[st.step.kind]} ${targetName(st.step)}`)}"><b>${st.index + 1}</b></span>`;
+    })
+    .join('');
+  const ticks = [0, 6, 12, 18, 24].map((h) => `<span class="tl-tick" style="left:${(h / 24) * 100}%">${h === 0 ? 'Now' : clock(now, h * 3_600_000)}</span>`).join('');
+  const idle = p.idleAtMs != null && p.idleAtMs < H ? `<span class="tl-idle" style="left:${(p.idleAtMs / H) * 100}%"></span>` : '';
+  return `<div class="timeline" aria-hidden="true"><div class="tl-bar">${blocks}${idle}</div><div class="tl-ticks">${ticks}</div></div>`;
+}
+
+/** One line per step: what, how long, what it makes; warnings below. */
+function stepRow(p: StepProjection, count: number, now: number): string {
   const st = p.step;
-  const running = p.index === 0;
   const icon = st.kind === 'sell' || st.kind === 'assemble' ? '' : itemIcon(st.target);
-  const when =
-    p.endMs != null
-      ? `${clock(now, p.startMs)} → ${clock(now, p.endMs)} <span class="dim">(${duration(p.endMs - p.startMs)})</span>`
-      : `${clock(now, p.startMs)} → ${st.durationMs == null ? 'until you stop it' : 'past the forecast'}`;
+  const when = p.endMs != null ? `${clock(now, p.startMs)}–${clock(now, p.endMs)}` : `from ${clock(now, p.startMs)}`;
   const out = p.output
     ? p.output.item === 'credits'
-      ? `≈ <b>+${fmt(p.output.count)} credits</b>`
-      : `≈ <b>+${fmt(p.output.count)} ${esc(outputName(p.output.item))}</b>${p.output.quality ? ` · q~${p.output.quality}` : ''}`
+      ? `≈ +${fmt(p.output.count)} credits`
+      : `≈ +${fmt(p.output.count)} ${esc(outputName(p.output.item))}`
     : st.kind === 'assemble'
-      ? 'Installs the part when it finishes'
+      ? 'installs the part'
       : '';
-  const used = Object.entries(p.used).length ? `uses ${Object.entries(p.used).map(([id, n]) => `${fmt(n)} ${esc(outputName(id))}`).join(', ')}` : '';
   let warn = '';
-  if (p.end === 'blocked') warn = `<p class="qp-warn bad">Won't run: ${esc(p.reason ?? 'blocked')}. The queue skips to the next step.</p>`;
-  else if (p.end === 'outOfInputs' && p.shortInput) warn = `<p class="qp-warn">Runs out of ${esc(outputName(p.shortInput))} at ${clock(now, p.endMs ?? 0)}${st.durationMs != null && p.endMs != null && p.endMs - p.startMs < st.durationMs ? `, before its ${duration(st.durationMs)} limit` : ''}.</p>`;
-  else if (p.end === 'outOfInputs') warn = `<p class="qp-warn">Stops at ${clock(now, p.endMs ?? 0)}: ${esc(p.reason ?? 'out of materials')}.</p>`;
-  return `<li class="qp-step${running ? ' run' : ''}${p.end === 'blocked' ? ' blocked' : ''}">
-    <div class="qp-num pix">${String(p.index + 1).padStart(2, '0')}</div>
-    <div class="qp-main">
-      <div class="qp-h"><span class="qp-name">${icon}<b>${VERB[st.kind]} ${esc(targetName(st))}</b><small class="dim">${esc(getColony(st.colony).shortName === 'Authority' ? 'Deepcore Colony' : getColony(st.colony).shortName)}</small></span>
-        <span class="tag ${running ? 'amber' : 'grey'}">${running ? 'Running' : 'Queued'}</span></div>
-      <p class="num qp-when">${when}</p>
-      ${out || used ? `<p class="qp-out">${[out, used].filter(Boolean).join(' · ')}</p>` : ''}
-      ${warn}
-    </div>
-    <div class="qp-ctl">
-      ${limitSelect(p.index, st.durationMs)}
-      <div class="qp-btns">
-        <button class="btn ghost sm" data-act="step-up" data-i="${p.index}" ${p.index === 0 ? 'disabled' : ''} aria-label="Move step ${p.index + 1} up">▲</button>
-        <button class="btn ghost sm" data-act="step-down" data-i="${p.index}" ${p.index === count - 1 ? 'disabled' : ''} aria-label="Move step ${p.index + 1} down">▼</button>
-        <button class="btn ghost sm" data-act="unqueue" data-i="${p.index}" aria-label="Remove step ${p.index + 1}">✕</button>
-      </div>
-    </div>
+  if (p.end === 'blocked') warn = `<p class="qp-warn bad">Won't run: ${esc(p.reason ?? 'blocked')}</p>`;
+  else if (p.end === 'outOfInputs') warn = `<p class="qp-warn">Runs out of ${esc(p.shortInput ? outputName(p.shortInput) : 'materials')} at ${clock(now, p.endMs ?? 0)}</p>`;
+  return `<li class="qrow${p.index === 0 ? ' run' : ''}${p.end === 'blocked' ? ' blocked' : ''}">
+    <span class="qrow-n pix">${p.index + 1}</span>
+    <span class="qrow-what">${icon}<b>${VERB[st.kind]} ${esc(targetName(st))}</b>${p.index === 0 ? '<span class="tag amber">Now</span>' : ''}</span>
+    ${limitSelect(p.index, st.durationMs, st.kind)}
+    <span class="qrow-out num">${when}${out ? ` · <b>${out}</b>` : ''}</span>
+    <span class="qrow-btns">
+      <button class="btn ghost sm" data-act="step-up" data-i="${p.index}" ${p.index === 0 ? 'disabled' : ''} aria-label="Move up">▲</button>
+      <button class="btn ghost sm" data-act="step-down" data-i="${p.index}" ${p.index === count - 1 ? 'disabled' : ''} aria-label="Move down">▼</button>
+      <button class="btn ghost sm" data-act="unqueue" data-i="${p.index}" aria-label="Remove">✕</button>
+    </span>
+    ${warn}
   </li>`;
 }
 
 export function queueScreen(s: GameState, now: number): string {
   const p = forecast(s, now);
-  const rows: string[] = [];
-  for (let i = 0; i < MAX_SLOTS; i++) {
-    const proj = p.steps[i];
-    if (proj) rows.push(stepCard(s, proj, s.queue.length, now));
-    else if (i < s.queueSlots)
-      rows.push(`<li class="qp-step empty"><div class="qp-num pix">${String(i + 1).padStart(2, '0')}</div><div class="qp-main"><b>Empty slot</b>
-        <p class="dim">Add a step with <b>+ Queue</b> on a skill screen${s.queueSlots > 1 ? '' : ', or start one with Start'}.</p>
-        <div class="acts"><button class="btn ghost sm" data-act="route" data-to="mining">Mining</button><button class="btn ghost sm" data-act="route" data-to="refining">Refining</button><button class="btn ghost sm" data-act="route" data-to="crafting">Crafting</button><button class="btn ghost sm" data-act="route" data-to="stall">Trade ring</button></div></div></li>`);
-    else rows.push(`<li class="qp-step locked"><div class="qp-num pix">${String(i + 1).padStart(2, '0')}</div><div class="qp-main"><b>Locked slot</b><p class="dim">${esc(UNLOCKS[i] ?? '')}</p></div></li>`);
-  }
-  const idle =
+  const rows = p.steps.map((st) => stepRow(st, s.queue.length, now));
+  for (let i = s.queue.length; i < MAX_SLOTS; i++)
+    rows.push(
+      i < s.queueSlots
+        ? `<li class="qrow empty"><span class="qrow-n pix">${i + 1}</span><span class="dim">Free slot: tap <b>+ Queue</b> on any action to add a step.</span></li>`
+        : `<li class="qrow locked"><span class="qrow-n pix">${i + 1}</span><span class="dim">Locked: ${esc(UNLOCKS[i] ?? '')}</span></li>`,
+    );
+  const summary =
     s.queue.length === 0
-      ? `<p class="qp-sum bad">Nothing is running. Every hour idle is an hour of production lost.</p>`
+      ? `<p class="qp-sum bad">Nothing is running. Start an action on a skill page.</p>`
       : p.idleAtMs != null
-        ? `<p class="qp-sum${p.idleAtMs < 8 * 3_600_000 ? ' bad' : ''}">This plan finishes at <b>${clock(now, p.idleAtMs)}</b> (in ${duration(p.idleAtMs)}). After that you're idle until you check in.</p>`
-        : `<p class="qp-sum good">This plan keeps you busy past the next 24 hours.</p>`;
-  const right: [string, string] = s.queue.length === 0 ? ['Plan', 'Idle'] : p.idleAtMs != null ? ['Busy until', clock(now, p.idleAtMs)] : ['Busy for', '24 h+'];
-  return `${banner('Operations // Shift planner', 'Shift queue', right)}
-    <p class="note">Your queue runs while you're away: the first 24 hours count fully, the next 48 at half speed. Steps run top to bottom. A mining step needs a time limit when steps come after it, since mining never runs out. The forecast uses average rolls; random events and gem finds can change it.</p>
-    ${idle}
-    <ol class="qp">${rows.join('')}</ol>
-    <div class="qp-foot"><label>Time limit for steps you add
-      <select data-act="qhours">${[0, 1, 2, 4, 6, 8, 12].map((h) => `<option value="${h}"${ui.queueHours === h ? ' selected' : ''}>${h === 0 ? 'Until stopped' : `${h} h`}</option>`).join('')}</select></label>
-      ${s.queue.length ? '<button class="btn ghost sm" data-act="stopall">Stop all</button>' : ''}</div>`;
+        ? `<p class="qp-sum${p.idleAtMs < 8 * 3_600_000 ? ' bad' : ''}">Busy until <b>${clock(now, p.idleAtMs)}</b>, then idle until you check in.</p>`
+        : `<p class="qp-sum good">Busy for the next 24 hours or more.</p>`;
+  return `${banner('Operations // Shift planner', 'Queue', s.queue.length === 0 ? ['Plan', 'Idle'] : p.idleAtMs != null ? ['Busy until', clock(now, p.idleAtMs)] : ['Busy for', '24 h+'])}
+    ${summary}
+    ${timeline(p, now)}
+    <ol class="qrows">${rows.join('')}</ol>
+    <p class="note">Steps run top to bottom while you're away (24 h at full speed, then 48 h at half). A mining step needs a time limit when steps come after it. Forecasts use average rolls.</p>
+    ${s.queue.length ? '<button class="btn ghost sm" data-act="stopall">Clear the queue</button>' : ''}`;
 }

@@ -1,6 +1,6 @@
 import type { ColonyId } from '../data/types';
 import { getItem } from '../data/items';
-import { actionTimeMs, enqueue, npcRefineAll, removeStep, startAction, stopAll } from '../engine/actions';
+import { actionTimeMs, enqueue, npcRefineAll, removeStep, startAction, stopAll, targetName } from '../engine/actions';
 import { deliverContract, turnInOilStep } from '../engine/contracts';
 import { addItem, countItem } from '../engine/inventory';
 import { buyKit, donate, sellToBroker } from '../engine/market';
@@ -242,7 +242,7 @@ function closeLaunch(): void {
   document.body.classList.remove('rs-open');
 }
 
-const getItemName = (id: string): string => getItem(id).name;
+const targetNameOf = (kind: ActionKind, target: string): string => targetName({ target: kind === 'sell' ? 'stall' : target });
 const colonyName = (id: ColonyId): string => (id === 'authority' ? 'Deepcore Colony' : getColony(id).name);
 
 /** Open a goal's screen, or the map if it's at another colony (you move yourself). */
@@ -258,8 +258,8 @@ function goToGoal(g: Goal): void {
   if (g.hangarSlot) ui.hangarSlot = g.hangarSlot;
 }
 
-function stepInput(kind: ActionKind, target: string) {
-  return { kind, target, durationMs: ui.queueHours > 0 ? ui.queueHours * 3_600_000 : null };
+function stepInput(kind: ActionKind, target: string, hours: number) {
+  return { kind, target, durationMs: hours > 0 ? hours * 3_600_000 : null };
 }
 
 function onClick(e: MouseEvent): void {
@@ -309,9 +309,16 @@ function onClick(e: MouseEvent): void {
     case 'start':
       startAction(s, { kind: d.kind as ActionKind, target: d.target! });
       break;
+    case 'queue-pick':
+      ui.queuePick = `${d.kind}:${d.target}`;
+      break;
+    case 'queue-cancel':
+      ui.queuePick = null;
+      break;
     case 'enqueue': {
-      const problem = enqueue(s, stepInput(d.kind as ActionKind, d.target!));
-      if (problem) toast(problem);
+      ui.queuePick = null;
+      const problem = enqueue(s, stepInput(d.kind as ActionKind, d.target!, Number(d.hours ?? 0)));
+      toast(problem ?? `Queued: ${targetNameOf(d.kind as ActionKind, d.target!)}${Number(d.hours) > 0 ? ` for ${d.hours} h` : ''}`);
       break;
     }
     case 'step-up':
@@ -547,8 +554,6 @@ function onInput(e: Event): void {
     if (err) toast(err);
     save();
     render();
-  } else if (d.act === 'qhours') {
-    ui.queueHours = Number(el.value);
   } else if (d.act === 'import-text') {
     ui.importText = el.value;
   } else if (d.act === 'set-tips' || d.act === 'set-sound') {

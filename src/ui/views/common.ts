@@ -158,10 +158,21 @@ export function iconBox(id: string): string {
 export function actionButtons(s: GameState, kind: ActionKind, target: string, blocked: string | null): string {
   const running = s.queue[0]?.kind === kind && s.queue[0]?.target === target && s.queue[0]?.colony === s.colony;
   if (blocked) return `<button class="btn locked" disabled>${esc(blocked)}</button>`;
+  // "+ Queue" asks how long, right here (D26): mining needs a limit unless it's the last step.
+  if (ui.queuePick === `${kind}:${target}`) {
+    const ends = kind === 'mine' ? 'Until stopped' : 'Until done';
+    const chips = [[0, ends], [1, '1 h'], [2, '2 h'], [4, '4 h'], [8, '8 h']] as const;
+    return `<div class="qchips"><small class="dim">Queue for how long?</small>${chips
+      .map(([h, label]) => `<button class="btn ${h === 0 ? 'ghost' : 'amber'} sm" data-act="enqueue" data-kind="${kind}" data-target="${target}" data-hours="${h}">${label}</button>`)
+      .join('')}<button class="btn ghost sm" data-act="queue-cancel" aria-label="Cancel">✕</button></div>`;
+  }
   const start = running
     ? `<button class="btn ghost" data-act="stopall">Stop</button>`
     : `<button class="btn amber" data-act="start" data-kind="${kind}" data-target="${target}">Start</button>`;
-  const queue = s.queueSlots > 1 ? `<button class="btn ghost" data-act="enqueue" data-kind="${kind}" data-target="${target}">+ Queue</button>` : '';
+  const queue =
+    s.queueSlots > 1 && s.queue.length < s.queueSlots
+      ? `<button class="btn ghost" data-act="queue-pick" data-kind="${kind}" data-target="${target}">+ Queue</button>`
+      : '';
   return `<div class="acts">${start}${queue}</div>`;
 }
 

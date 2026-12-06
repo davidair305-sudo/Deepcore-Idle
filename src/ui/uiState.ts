@@ -18,8 +18,8 @@ export const ui = {
   hangarSlot: 'hull' as string,
   /** Item picked in the stall's inventory grid. */
   stallItem: null as string | null,
-  /** Time limit (hours) for the next step added to the queue; 0 = until stopped. */
-  queueHours: 0,
+  /** Action whose "+ Queue" is asking how long (`kind:target`). */
+  queuePick: null as string | null,
   /** Amounts typed into cash-out rows, by item id. */
   amounts: {} as Record<string, number>,
   /** Inventory item whose quality stacks are expanded. */
