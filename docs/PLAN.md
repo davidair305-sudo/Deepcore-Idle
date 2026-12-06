@@ -185,8 +185,8 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
   - Engine: `advance()` now reports ore mined before and after the fee, and stall sales.
   - Saves (`ui/save.ts`, tested): tagged format v2, old S4 saves migrate automatically, every field validated so a damaged save can't crash the game; a backup slot refreshed every 30 min and before any import or reset; falls back to the backup if the main save is damaged; export/import as a `DEEPCORE:` text code or file. Settings screen (☰ in the header).
   - First-run guidance: a "Next goal" coach card on every screen, following the oil depot chain and then home rank, with a Go button; can be hidden in Settings.
-- [ ] **S6 — Starship + quality design pass.** Use the sim to set quality ceilings and roll chances, module material-tier recipes, parts per module, install fees, the hangar rank gate, fuel numbers, the awarded ship's quality and the XP tuning to hit section 3's targets. Write the results into the GDD.
-- [ ] **S7 — Starship + fuel + launch.** Hangar, modules, ship quality, oil and fuel, the launch roll and failure outcomes, the prestige reward (ship + robot), the ending screen.
+- [ ] **S6 — Ship rules + tuning.** Spec in `docs/SHIP.md`. Ship data and engine rules (parts, tiers, assembling, effects, fuel by trip, launch roll, encounters, crash damage and repairs, Phase 2 flag, prestige award) with tests. The sim bot builds and launches a ship; tune quality/XP to hit the section 7 targets.
+- [ ] **S7 — Ship screens.** Hangar (slots, tiers, recipes, assemble, rating and odds, launch), travel-roll launch scene, crash damage report, turn-back/encounter cards, Phase 2 screen, oil fields on the map.
 - [ ] **S8 — Playtest + balance + release.** Full playthrough with the sim and by hand, tune, update the GDD, tag v0.1, publish.
 
 ---
@@ -209,6 +209,10 @@ Each session ends with tests passing, a commit and push, and these checkboxes up
 | D13 | Actions are start/stop; queued steps use optional time limits, not amounts. A mining step needs a time limit when other steps follow it | **Decided** |
 | D15 | Map (mood board): one asteroid with 3 colony areas (Deepcore Colony, Miners' Union, Corporate Claim) and an abandoned colony locked until you have a ship (the first Phase 2 destination). The home colony's oil fields show as a locked site until the oil depot opens | **Decided** |
 | D16 | Hangar exterior parts (hull, nose, cockpit, wings, engines, mining rig, paint, lights) are crafted and **affect performance** (launch odds or Phase 1 bonuses), not just looks. Effects are designed in S6 | **Decided** |
+| D17 | The ship has **9 exterior parts**: hull, engines, cockpit, **landing gear**, nose, wings, mining rig, paint, lights; plus 2 systems (Shift Scheduler, Nav Computer). Spec: `docs/SHIP.md` | **Decided** |
+| D18 | **Fuel cost depends on the trip**: belt hops between colonies (export contracts, Phase 2) are light but never free; leaving the asteroid costs much more. Better engines burn less | **Decided** |
+| D19 | Arriving at the abandoned colony shows a **Phase 2 screen**; the save is kept | **Decided** |
+| D20 | A crash gets its own **"Ooopsie, we crashed. Damage report"** screen: part damage, fuel lost and a repair bill | **Decided** |
 | P2 | Quality formulas, tiers and arrival chance = ship quality % (section 3) | Proposed |
 | D11 | The awarded ship has quality ~50 (about 50% arrival odds); a well-crafted ship beats it | **Decided** |
 | D14 | Stall: list several wares, sold one unit at a time **in list order**. Each ware's price slider starts at market price (100%), range 25–300%. Speed = e^((n − p)/n), max 3×, where n is the normal-speed price: 100% at Trading 1, rising 0.25% per level to ~124.5% at 99. Running the stall is an **action** (queueable) | **Decided** |
