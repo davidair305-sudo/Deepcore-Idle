@@ -369,6 +369,7 @@ function missionTab(s: GameState): string {
         <button class="btn amber wide" data-act="oil" ${reason ? 'disabled' : ''}>${reason ? esc(reason) : 'Turn in'}</button></aside>`
     : `<aside class="panel stepcard"><h3 class="pix">Oil depot open</h3><p>The oil fields are yours. Extracting oil and refining fuel arrive with the ship build.</p></aside>`;
   return `<div class="row-h"><h2>Mission · Open the oil depot</h2><span class="num cyan-t">${Math.min(s.oil.step, OIL_CHAIN.length)} of ${OIL_CHAIN.length} steps done</span></div>
+    <p class="note">Given by Administrator Silas Varn. <button class="linkbtn" data-act="dlg-replay" data-id="varn">Hear his briefing again</button></p>
     <div class="missiongrid"><ol class="msteps">${rows}</ol>${card}</div>`;
 }
 

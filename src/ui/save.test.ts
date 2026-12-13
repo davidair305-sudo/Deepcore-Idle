@@ -8,7 +8,7 @@ describe('save files', () => {
     const s = newGame();
     s.credits = 1234;
     addItem(s.inventory, 'copper', 13, 50);
-    const text = serialize({ savedAt: 1000, state: s, log: [{ at: 1, text: 'hi', tone: 'good' }], settings: { tips: false, sound: true, introSeen: true } });
+    const text = serialize({ savedAt: 1000, state: s, log: [{ at: 1, text: 'hi', tone: 'good' }], settings: { tips: false, sound: true, introSeen: true, briefingSeen: false } });
     const r = parseSave(text);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -24,7 +24,7 @@ describe('save files', () => {
     const legacy = JSON.stringify({ savedAt: 5, state: s, log: [] });
     const r = parseSave(legacy);
     expect(r.ok && r.file.state.credits).toBe(99);
-    expect(r.ok && r.file.settings).toEqual({ tips: true, sound: true, introSeen: false });
+    expect(r.ok && r.file.settings).toEqual({ tips: true, sound: true, introSeen: false, briefingSeen: false });
   });
 
   it('fills fields missing from older states', () => {
@@ -71,7 +71,7 @@ describe('save files', () => {
   });
 
   it('exports and imports a text code, including non-ASCII log text', () => {
-    const text = serialize({ savedAt: 1, state: newGame(), log: [{ at: 1, text: 'Miners’ Union — rank 2', tone: 'info' }], settings: { tips: true, sound: false, introSeen: false } });
+    const text = serialize({ savedAt: 1, state: newGame(), log: [{ at: 1, text: 'Miners’ Union — rank 2', tone: 'info' }], settings: { tips: true, sound: false, introSeen: false, briefingSeen: true } });
     const code = encodeExport(text);
     expect(code.startsWith('DEEPCORE:')).toBe(true);
     const r = decodeExport(`  ${code}\n`);

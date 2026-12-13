@@ -503,3 +503,45 @@ export function superintendentPortrait(): string {
   p.sprite(4, 12, SUPER, { a: P.amber, l: P.molten, c: P.copper, s: P.copper, r: P.rust, g: P.plate, v: P.void, k: P.gunmetal, d: P.cyan, b: P.amber });
   return p.svg('scene-svg', false);
 }
+
+const ADMIN = [
+  '.......hhhhhhhhhh.......',
+  '.....hhhhhhhhhhhhhh.....',
+  '....hhhhhhhhhhhhhhhh....',
+  '....hhsssssssssssshh....',
+  '....hssssssssssssssh....',
+  '....sggggssssssggggs....',
+  '....ssvvssssssssvvss....',
+  '...rsssssssssssssssr....',
+  '...rssssssssrssssssr....',
+  '....sssssssrrssssss.....',
+  '....ssssssssssssssr.....',
+  '.....ssssrrrrrrsssr.....',
+  '......sssssssssssr......',
+  '.......sssssssssr.......',
+  '.........ssssss.........',
+  '......wwwwssssswww......',
+  '...kkkwwwwwddwwwwwkkk...',
+  '..aakkkkkkkddkkkkkkkaa..',
+  '.aaakkkkkkkkkkkkkkkaaa..',
+  '.kkkkkkkbbkkkkkkkkkkkkk.',
+  '.kkkkkkkbbkkkkkkkkkkkkk.',
+  '.kkkkkkkkkkkkkkkkkkkkkk.',
+  'kkkkkkkkkkkkkkkkkkkkkkkk',
+  'kkkkkkkkkkkkkkkkkkkkkkkk',
+];
+
+/** Administrator Varn: swept grey hair, high white collar, colony coat with amber epaulettes. */
+export function administratorPortrait(): string {
+  const p = new Px(40, 36);
+  p.rect(0, 0, 40, 36, P.hull);
+  // City Center banners behind him.
+  for (const [x, c] of [[1, P.rust], [31, P.amber]] as const) {
+    p.rect(x, 2, 7, 18, c);
+    p.rect(x + 3, 9, 1, 3, P.bone);
+    p.rect(x + 2, 10, 3, 1, P.bone);
+  }
+  p.rect(0, 28, 40, 1, P.gunmetal);
+  p.sprite(8, 12, ADMIN, { h: P.plate, s: P.copper, r: P.rust, g: P.gunmetal, v: P.void, w: P.bone, d: P.cyan, k: P.steel, a: P.amber, b: P.amber });
+  return p.svg('scene-svg', false);
+}

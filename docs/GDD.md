@@ -180,6 +180,10 @@ The secondary action: it runs alongside the queue without a slot and finishes of
 
 **Intro:** a new game opens with Superintendent Hale's welcome, a short dialogue on the arrivals deck: you're a new contract miner; the rig mines while you're away; the Colony's 60% fee and how standing lowers it; the unfinished oil depot means nothing flies; build a ship and cross to the abandoned colony on the night-side rock, which went quiet years ago. You tap your replies; Skip is always there, and Settings can replay it. It ends on "Start mining copper".
 
+**Mission briefing:** the first time you open the Mission desk, **Administrator Silas Varn** (Colony Administrator, who gives the colony's missions) briefs you: one colony with three bases (Deepcore Base is the heart; the Miners' Union pays for bars and ship parts; the Corporate Base belongs to **the Combine**, the company that built the colony, and pays for ore and gems); every ship in the sky is a Combine lease, and the colony charter says a colonist's ship is built here, part by part (why ships can't be bought, D6); the nine parts and tiers; hull, engines and cockpit fly exports; no depot, no fuel; the oil depot steps; and the reserve vessel at rank 10 (the prestige reward). Replayable from the Mission desk and Settings. Both dialogues live in `src/ui/views/dialogue.ts`.
+
+**Lore names:** Superintendent Hale (mine superintendent), Administrator Silas Varn (Colony Administrator), the Combine (the corporation behind the Corporate Base and every leased hull).
+
 **First-run guidance:** a "Next goal" card follows the oil depot chain, then the Shift Scheduler, the ship's parts, fuel and the launch, then home rank. It can be hidden in Settings.
 
 **Saves:** saved in the browser every second; versioned format with migration; damaged saves fall back to a backup slot (refreshed every 30 min and before any import or reset); export/import as a `DEEPCORE:` code. Clock changes on the device can cheat offline time; accepted for now.

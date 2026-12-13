@@ -18,7 +18,7 @@ import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
 import { launch, launchBlockReason, payRepairs, type LaunchResult } from '../engine/ship';
 import { settingsScreen } from './views/settings';
-import { introView } from './views/intro';
+import { dialogueView, type DialogueId } from './views/dialogue';
 import { queueScreen } from './views/queue';
 import { moveStep, setStepDuration } from '../engine/projection';
 import {
@@ -88,6 +88,8 @@ export function render(): void {
     </div>
     <div class="toast${ui.toast ? ' show' : ''}" role="status">${esc(ui.toast)}</div>`;
   syncHeaderHeight();
+  // Varn's briefing: the first time the Mission desk is open (and nothing else is on top).
+  if (ui.route === 'city' && ui.cityTab === 'mission' && !store.settings.briefingSeen && !inEl && !rsEl && !lpEl) showIntro('varn');
 }
 
 /** In-page "tap again to confirm" (browser confirm pop-ups are blocked in some hosts). */
@@ -244,22 +246,25 @@ function closeLaunch(): void {
   document.body.classList.remove('rs-open');
 }
 
-// ---------- Intro dialogue ----------
-// Superintendent Hale's welcome on a new game (views/intro.ts). Replayable from Settings.
+// ---------- Story dialogues ----------
+// Hale's welcome on a new game; Varn's briefing on the first Mission desk visit
+// (views/dialogue.ts). Replayable from Settings and the Mission desk.
 
 let inEl: HTMLElement | null = null;
 let inStep = 0;
+let inId: DialogueId = 'hale';
 
 function renderIntro(): void {
   if (!inEl) return;
-  inEl.innerHTML = introView(inStep);
+  inEl.innerHTML = dialogueView(inId, inStep);
   const log = inEl.querySelector('.rs');
   log?.scrollTo({ top: log.scrollHeight });
   inEl.querySelector<HTMLElement>('.in-acts .btn')?.focus({ preventScroll: true });
 }
 
-function showIntro(): void {
+function showIntro(id: DialogueId = 'hale'): void {
   if (inEl) return;
+  inId = id;
   inStep = 0;
   inEl = document.createElement('div');
   document.body.appendChild(inEl);
@@ -270,7 +275,8 @@ function showIntro(): void {
 function closeIntro(): void {
   inEl?.remove();
   inEl = null;
-  store.settings.introSeen = true;
+  if (inId === 'hale') store.settings.introSeen = true;
+  else store.settings.briefingSeen = true;
   save();
   if (!rsEl && !lpEl) document.body.classList.remove('rs-open');
 }
@@ -540,19 +546,19 @@ function onClick(e: MouseEvent): void {
       toast('New game started. The old one is in the backup slot.');
       showIntro();
       break;
-    case 'intro-next':
+    case 'dlg-next':
       inStep++;
       renderIntro();
       return;
-    case 'intro-skip':
+    case 'dlg-skip':
+    case 'dlg-end': {
+      const id = inId;
       closeIntro();
+      if (d.act === 'dlg-end' && id === 'hale') ui.route = 'mining';
       break;
-    case 'intro-start':
-      closeIntro();
-      ui.route = 'mining';
-      break;
-    case 'intro-replay':
-      showIntro();
+    }
+    case 'dlg-replay':
+      showIntro(d.id === 'varn' ? 'varn' : 'hale');
       return;
     case 'dev-ff':
       tick(Number(d.h) * 3_600_000);
