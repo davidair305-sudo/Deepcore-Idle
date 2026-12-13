@@ -455,3 +455,51 @@ export function travelScene(variant: 'roll' | 'crash' | 'arrived' | 'back'): str
   }
   return p.svg('scene-svg');
 }
+
+// ---------- Intro ----------
+
+const SUPER = [
+  '.........aaaaaa.........',
+  '.......aaaallaaaa.......',
+  '......aaaaallaaaaa......',
+  '.....aaaaaaaaaaaaaa.....',
+  '...cccccccccccccccccc...',
+  '......ssssssssssss......',
+  '.....sggggssssggggs.....',
+  '.....ssvvsssssssvvs.....',
+  '....rssssssssssssssr....',
+  '....rsssssssrsssssssr...',
+  '.....ssssssrrssssss.....',
+  '.....sgggggggggggggs....',
+  '.....sgg.vvvvvvv.ggs....',
+  '......ggggggggggggg.....',
+  '.......ggggggggggg......',
+  '.........rrrrrr.........',
+  '......kkkrrrrrrkkk......',
+  '...kkkkkkkrrrrkkkkkkk...',
+  '..kkkkkkkkkrrkkkkkkkkk..',
+  '.kkkddkkkkkkkkkkkbbkkkk.',
+  '.kkkddkkkkkkkkkkkbbkkkk.',
+  '.kkkkkkkkkkkkkkkkkkkkkk.',
+  'kkkkkkkkkkkkkkkkkkkkkkkk',
+  'kkkkkkkkkkkkkkkkkkkkkkkk',
+];
+
+/** Superintendent Hale: hard hat with a lamp, grey stubble, work coat with a colony badge. */
+export function superintendentPortrait(): string {
+  const p = new Px(40, 36);
+  p.rect(0, 0, 40, 36, P.hull);
+  for (let x = 0; x < 40; x += 8) p.rect(x, 0, 1, 36, P.steel);
+  // A porthole behind him, with the night-side rock.
+  for (let y = 0; y < 14; y++) {
+    const half = Math.round(Math.sqrt(Math.max(0, 1 - ((y - 7) / 7) ** 2)) * 6);
+    p.rect(33 - half, 3 + y, half * 2, 1, P.void);
+  }
+  stars(p, 8, 9, 16);
+  p.rect(34, 8, 3, 2, P.rust);
+  p.px(35, 7, P.rust);
+  // Lamp glow on the wall.
+  p.rect(14, 0, 8, 1, P.gunmetal);
+  p.sprite(4, 12, SUPER, { a: P.amber, l: P.molten, c: P.copper, s: P.copper, r: P.rust, g: P.plate, v: P.void, k: P.gunmetal, d: P.cyan, b: P.amber });
+  return p.svg('scene-svg', false);
+}

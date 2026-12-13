@@ -702,3 +702,24 @@ button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunme
 .exports .ex-row.done { opacity: 0.5; }
 .exports .ex-run { padding: 10px; border: 1px solid var(--cyan); margin: 8px 0; }
 .exports .exlist { list-style: none; margin: 0; padding: 0; }
+
+/* Intro dialogue (Superintendent Hale's welcome). */
+.in-panel { max-width: 640px; }
+.in-top { display: grid; grid-template-columns: 112px 1fr auto; gap: 16px; align-items: center; }
+.in-top .rs-title { font-size: clamp(20px, 4vw, 28px); margin: 6px 0 2px; }
+.in-top p { margin: 0; }
+.in-face { width: 112px; height: 100px; background: var(--void); border-bottom: 3px solid var(--amber); clip-path: var(--cut-s); }
+.in-face svg { width: 100%; height: 100%; display: block; }
+.in-skip { align-self: start; }
+.in-log { display: flex; flex-direction: column; gap: 10px; }
+.in-line { margin: 0; padding: 12px 14px; background: var(--steel); line-height: 1.45; border-left: 3px solid var(--amber); animation: inFade 0.35s ease-out both; }
+.in-line b { display: block; font: 11px var(--pixel); letter-spacing: 0.15em; text-transform: uppercase; color: var(--amber); margin-bottom: 4px; }
+.in-line.you { margin-left: 15%; border-left: 0; border-right: 3px solid var(--cyan); text-align: right; }
+.in-line.you b { color: var(--cyan); }
+.in-line.dim-line { opacity: 0.55; animation: none; }
+.in-skip-m { display: none; }
+.in-acts { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.in-reply { text-transform: none; letter-spacing: 0.04em; font-family: inherit; font-size: 15px; border-color: var(--cyan); }
+@keyframes inFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .in-line { animation: none; } }
+@media (max-width: 520px) { .in-top { grid-template-columns: 80px 1fr; } .in-face { width: 80px; height: 72px; } .in-skip { display: none; } .in-acts .in-skip-m { display: inline-flex; } }

@@ -31,6 +31,7 @@ export function settingsScreen(): string {
       <div class="panel-h"><span>Preferences</span></div>
       <label class="toggle"><input type="checkbox" data-act="set-tips" ${st.tips ? 'checked' : ''}> Show next-goal tips</label>
       <label class="toggle"><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Level-up sounds</label>
+      <button class="btn ghost sm" data-act="intro-replay">Replay the superintendent’s welcome</button>
     </section>
     <section class="panel setting">
       <div class="panel-h"><span>About</span></div>

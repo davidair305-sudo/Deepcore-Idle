@@ -18,6 +18,7 @@ import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
 import { launch, launchBlockReason, payRepairs, type LaunchResult } from '../engine/ship';
 import { settingsScreen } from './views/settings';
+import { introView } from './views/intro';
 import { queueScreen } from './views/queue';
 import { moveStep, setStepDuration } from '../engine/projection';
 import {
@@ -242,6 +243,42 @@ function closeLaunch(): void {
   lpResult = null;
   document.body.classList.remove('rs-open');
 }
+
+// ---------- Intro dialogue ----------
+// Superintendent Hale's welcome on a new game (views/intro.ts). Replayable from Settings.
+
+let inEl: HTMLElement | null = null;
+let inStep = 0;
+
+function renderIntro(): void {
+  if (!inEl) return;
+  inEl.innerHTML = introView(inStep);
+  const log = inEl.querySelector('.rs');
+  log?.scrollTo({ top: log.scrollHeight });
+  inEl.querySelector<HTMLElement>('.in-acts .btn')?.focus({ preventScroll: true });
+}
+
+function showIntro(): void {
+  if (inEl) return;
+  inStep = 0;
+  inEl = document.createElement('div');
+  document.body.appendChild(inEl);
+  document.body.classList.add('rs-open');
+  renderIntro();
+}
+
+function closeIntro(): void {
+  inEl?.remove();
+  inEl = null;
+  store.settings.introSeen = true;
+  save();
+  if (!rsEl && !lpEl) document.body.classList.remove('rs-open');
+}
+
+const freshGame = (): boolean => {
+  const s = store.state;
+  return Object.values(s.xp).every((x) => x === 0) && s.queue.length === 0 && Object.keys(s.inventory).length === 0;
+};
 
 const targetNameOf = (kind: ActionKind, target: string): string => targetName({ target: kind === 'sell' ? 'stall' : target });
 /** Open a goal's screen. Everything happens at the main base (D28), so there's nowhere to move first. */
@@ -501,7 +538,22 @@ function onClick(e: MouseEvent): void {
       resetGame();
       ui.route = 'map';
       toast('New game started. The old one is in the backup slot.');
+      showIntro();
       break;
+    case 'intro-next':
+      inStep++;
+      renderIntro();
+      return;
+    case 'intro-skip':
+      closeIntro();
+      break;
+    case 'intro-start':
+      closeIntro();
+      ui.route = 'mining';
+      break;
+    case 'intro-replay':
+      showIntro();
+      return;
     case 'dev-ff':
       tick(Number(d.h) * 3_600_000);
       break;
@@ -512,7 +564,10 @@ function onClick(e: MouseEvent): void {
       s.credits += 10_000;
       break;
     case 'dev-reset':
-      if (armed('dev-reset', 'Tap Reset save again to wipe this game')) resetGame();
+      if (armed('dev-reset', 'Tap Reset save again to wipe this game')) {
+        resetGame();
+        showIntro();
+      }
       break;
     case 'goto-mission':
       ui.cityTab = 'mission';
@@ -580,6 +635,7 @@ export function start(container: HTMLElement): void {
   load();
   render();
   showReturnScreen();
+  if (!store.settings.introSeen && freshGame()) showIntro();
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);
   document.addEventListener('change', onInput);

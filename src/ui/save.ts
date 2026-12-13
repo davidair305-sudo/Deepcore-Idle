@@ -23,9 +23,11 @@ export interface Settings {
   tips: boolean;
   /** Level-up sounds on the return screen. */
   sound: boolean;
+  /** The superintendent's welcome has been seen (it plays once on a new game). */
+  introSeen: boolean;
 }
 
-export const defaultSettings = (): Settings => ({ tips: true, sound: true });
+export const defaultSettings = (): Settings => ({ tips: true, sound: true, introSeen: false });
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -161,7 +163,7 @@ export function parseSave(text: string): ParseResult {
       savedAt: num(raw.savedAt, Date.now()),
       state: normalizeState(raw.state),
       log: normalizeLog(raw.log),
-      settings: { ...defaultSettings(), ...(isObj(raw.settings) ? { tips: raw.settings.tips !== false, sound: raw.settings.sound !== false } : {}) },
+      settings: { ...defaultSettings(), ...(isObj(raw.settings) ? { tips: raw.settings.tips !== false, sound: raw.settings.sound !== false, introSeen: raw.settings.introSeen === true } : {}) },
     },
   };
 }
