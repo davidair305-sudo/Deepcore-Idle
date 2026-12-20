@@ -9,7 +9,7 @@ import type { Route } from './uiState';
 // reached another way (a goal button, a link) still works.
 
 /** Menu sections that start hidden, in the order they usually appear. */
-export const GATED: readonly Route[] = ['refining', 'stall', 'crafting', 'hangar'];
+export const GATED: readonly Route[] = ['refining', 'stall', 'crafting', 'hangar', 'records'];
 
 export function isUnlocked(s: GameState, r: Route): boolean {
   switch (r) {
@@ -22,6 +22,9 @@ export function isUnlocked(s: GameState, r: Route): boolean {
       return s.oil.step >= 2 || s.xp.trading > 0 || s.stall.length > 0;
     case 'hangar':
       return s.oil.hangar || s.ship.awarded;
+    case 'records':
+      // D30: opens with the first achievement (usually the first ore mined).
+      return s.records.achievements.length > 0;
     default:
       return true;
   }

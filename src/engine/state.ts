@@ -50,13 +50,19 @@ export interface GameState {
   /** Fractional kept ore carried between actions, keyed by ore id. */
   oreCarry: Record<string, number>;
   /** Remaining time on timed effects from random events, ms. */
-  buffs: { richVein: number; slowed: number };
+  buffs: { richVein: number; slowed: number; fresh: number };
   /** Wares on the market stall, in selling order. */
   stall: Ware[];
   /** Oil depot story contract (GDD "Contracts"). */
   oil: OilProgress;
   /** Each colony's task board for the current 8 h window (generated when first viewed). */
   boards: Partial<Record<ColonyId, ContractBoard>>;
+  /** Superintendent Hale's starter task (25 copper) has been handed in (D30). */
+  starterDone: boolean;
+  /** Colony works upgrades bought, by id: levels 0–5 (D30, engine/upgrades.ts). */
+  upgrades: Record<string, number>;
+  /** Records and achievements (D30, engine/records.ts). */
+  records: Records;
   /** The starship (docs/SHIP.md). */
   ship: ShipState;
   /** Export contracts (D28): the other bases' orders and the run in flight. */
@@ -93,6 +99,19 @@ export interface ExportState {
   done: number;
 }
 
+export interface Records {
+  /** Best quality ever made, by item id. */
+  best: Record<string, number>;
+  /** Units ever made (mined, refined, crafted), by item id. */
+  made: Record<string, number>;
+  /** Credits earned at the stall, all time. */
+  sold: number;
+  /** Achievement ids earned (their rewards are paid when earned). */
+  achievements: string[];
+}
+
+export const newRecords = (): Records => ({ best: {}, made: {}, sold: 0, achievements: [] });
+
 export interface InstalledPart {
   tier: Tier;
   quality: number;
@@ -111,9 +130,13 @@ export interface ShipState {
   robot: boolean;
   /** The prestige reward has been given. */
   awarded: boolean;
+  /** Livery (cosmetic paint scheme) on the ship (D30, data/liveries.ts). */
+  livery: string;
+  /** Liveries bought with credits. Rank, achievement and prestige liveries are unlocked by those. */
+  liveries: string[];
 }
 
-export const newShip = (): ShipState => ({ parts: {}, systems: [], repairBill: 0, arrived: false, launches: 0, crashes: 0, robot: false, awarded: false });
+export const newShip = (): ShipState => ({ parts: {}, systems: [], repairBill: 0, arrived: false, launches: 0, crashes: 0, robot: false, awarded: false, livery: 'standard', liveries: [] });
 
 export interface Contract {
   readonly item: string;
@@ -158,10 +181,13 @@ export function newGame(): GameState {
     momentumMs: 0,
     depletion: {},
     oreCarry: {},
-    buffs: { richVein: 0, slowed: 0 },
+    buffs: { richVein: 0, slowed: 0, fresh: 0 },
     stall: [],
     oil: { step: 0, sales: 0, token: false, hangar: false, oilDepot: false },
     boards: {},
+    starterDone: false,
+    upgrades: {},
+    records: newRecords(),
     ship: newShip(),
     exports: { boards: {}, run: null, done: 0 },
   };

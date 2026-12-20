@@ -24,6 +24,8 @@ export interface Away {
   awayMs: number;
   effectiveMs: number;
   result: AdvanceResult;
+  /** Away long enough for a fresh shift (D30). */
+  fresh: boolean;
   before: GameState;
   /** Where the running action was when the player left. */
   colony: GameState['colony'];
@@ -41,6 +43,8 @@ export const store = {
   notice: '' as string,
   /** Set when the government vessel is awarded, so the screen can celebrate it. */
   prestigeJustAwarded: false,
+  /** Achievement names earned since the screen last showed them (D30). */
+  earned: [] as string[],
 };
 
 export function addLog(text: string, tone: LogEntry['tone'] = 'info', at = Date.now()): void {
@@ -69,6 +73,8 @@ export function describeEvent(e: GameEvent): { text: string; tone: LogEntry['ton
         text: `Export back from ${getColony(e.run.base).name}: ${e.run.amount} ${getItem(e.run.item).name} delivered, +${e.run.credits.toLocaleString('en-US')} CR, +${e.run.rep.toLocaleString('en-US')} standing`,
         tone: 'good',
       };
+    case 'achievement':
+      return { text: `Achievement: ${e.name}${e.credits ? ` (+${e.credits.toLocaleString('en-US')} cr)` : ''}`, tone: 'good' };
   }
 }
 
@@ -119,7 +125,7 @@ export function applyAway(awayMs: number): void {
   const colony = store.state.queue[0]?.colony ?? store.state.colony;
   const r = applyOffline(store.state, awayMs, rng);
   logEvents(r.events);
-  if (r.actions > 0 || r.events.length > 0) store.away = { awayMs: r.awayMs, effectiveMs: r.effectiveMs, result: r, before, colony };
+  if (r.actions > 0 || r.events.length > 0 || r.fresh) store.away = { awayMs: r.awayMs, effectiveMs: r.effectiveMs, result: r, fresh: r.fresh, before, colony };
 }
 
 function adopt(file: SaveFile, now: number): void {
@@ -189,5 +195,6 @@ export function resetGame(): void {
 export function tick(ms: number): boolean {
   const r = advance(store.state, ms, rng);
   logEvents(r.events);
+  for (const e of r.events) if (e.type === 'achievement') store.earned.push(e.name);
   return r.events.length > 0;
 }

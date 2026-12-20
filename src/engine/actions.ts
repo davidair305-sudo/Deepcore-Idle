@@ -7,6 +7,7 @@ import { TIERS, parseAssembly } from '../data/ship';
 import { miningRigBonus, robotBonus } from './ship';
 import { currentWare, saleTimeMs } from './stall';
 import { colonyFee, rankForRep } from './reputation';
+import { perkSpeed } from './perks';
 import { mineKey, type ActionKind, type GameState, type QueueStep } from './state';
 import { levelForXp } from './xp';
 
@@ -58,7 +59,8 @@ export function momentum(s: GameState): number {
 }
 
 export function actionTimeMs(s: GameState, step: QueueStep): number {
-  return baseActionTimeMs(s, step) / robotBonus(s);
+  // D30: rank perks, colony works upgrades, skill milestones and the fresh-shift boost.
+  return baseActionTimeMs(s, step) / robotBonus(s) / perkSpeed(s, skillOf(step.kind));
 }
 
 function baseActionTimeMs(s: GameState, step: QueueStep): number {

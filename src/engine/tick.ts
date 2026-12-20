@@ -24,6 +24,7 @@ import { clampQuality } from './quality';
 import { getItem } from '../data/items';
 import { checkPrestige } from './ship';
 import { advanceExport, type ExportDone } from './exports';
+import { checkAchievements, noteMade } from './records';
 
 /** Crafting XP for assembling: half the value of the parts used. */
 export const ASSEMBLY_XP_SHARE = 0.5;
@@ -42,7 +43,8 @@ export type GameEvent =
   | { type: 'gem'; quality: number }
   | { type: 'assembled'; target: string; quality: number }
   | { type: 'prestige' }
-  | { type: 'exported'; run: ExportDone };
+  | { type: 'exported'; run: ExportDone }
+  | { type: 'achievement'; id: string; name: string; credits: number };
 
 export interface AdvanceResult {
   events: GameEvent[];
@@ -101,6 +103,7 @@ export function advance(s: GameState, ms: number, rng: Rng): AdvanceResult {
   const run = advanceExport(s, Math.max(0, ms));
   if (run) result.events.push({ type: 'exported', run });
   if (checkPrestige(s)) result.events.push({ type: 'prestige' });
+  for (const a of checkAchievements(s)) result.events.push({ type: 'achievement', id: a.id, name: a.name, credits: a.credits });
   return result;
 }
 
@@ -113,6 +116,7 @@ function finishStep(s: GameState, step: QueueStep, result: AdvanceResult): void 
 function passTime(s: GameState, ms: number, step: QueueStep | null): void {
   s.buffs.richVein = Math.max(0, s.buffs.richVein - ms);
   s.buffs.slowed = Math.max(0, s.buffs.slowed - ms);
+  s.buffs.fresh = Math.max(0, s.buffs.fresh - ms);
   if (step) {
     s.momentumMs += ms;
     step.elapsedMs += ms;
@@ -152,7 +156,9 @@ function mine(s: GameState, step: QueueStep, ore: Ore, rng: Rng, result: Advance
   const whole = Math.floor(carry);
   s.oreCarry[ore.id] = carry - whole;
   if (whole > 0) {
-    addItem(s.inventory, ore.id, rollOreQuality(ore, ml, rng), whole);
+    const q = rollOreQuality(ore, ml, rng);
+    addItem(s.inventory, ore.id, q, whole);
+    noteMade(s, ore.id, q, whole);
     step.done += whole;
   }
   const m = (result.mined[ore.id] ??= { gross: 0, kept: 0 });
@@ -163,6 +169,7 @@ function mine(s: GameState, step: QueueStep, ore: Ore, rng: Rng, result: Advance
   if (rng() < gemChance(ore)) {
     const q = rollOreQuality(ore, ml, rng);
     addItem(s.inventory, ROUGH_GEM.id, q, 1);
+    noteMade(s, ROUGH_GEM.id, q, 1);
     result.events.push({ type: 'gem', quality: q });
   }
 }
@@ -172,6 +179,7 @@ function refine(s: GameState, step: QueueStep, rng: Rng, result: AdvanceResult):
   const taken = removeRecipe(s.inventory, bar.recipe, 1, step.pick)!;
   const q = rollBarQuality(averageQualityOf(Object.values(taken)), level(s, 'refining'), bar.refiningLevel, rng);
   addItem(s.inventory, bar.id, q, 1);
+  noteMade(s, bar.id, q, 1);
   step.done++;
   gainXp(s, 'refining', bar.xp, result);
 }
@@ -180,6 +188,7 @@ function sell(s: GameState, step: QueueStep, result: AdvanceResult): void {
   const sale = sellOne(s, step.colony)!;
   step.done++;
   result.sales += sale.credits;
+  s.records.sold += sale.credits;
   recordSale(s, sale.credits);
   gainXp(s, 'trading', tradingXpForSale(sale.credits), result);
 }
@@ -209,6 +218,7 @@ function craft(s: GameState, step: QueueStep, rng: Rng, result: AdvanceResult): 
   const taken = removeRecipe(s.inventory, item.recipe, 1, step.pick)!;
   const { quality } = rollCraftQuality(averageQualityOf(Object.values(taken)), level(s, 'crafting'), item.craftingLevel, rng);
   addItem(s.inventory, item.id, quality, 1);
+  noteMade(s, item.id, quality, 1);
   step.done++;
   gainXp(s, 'crafting', item.xp, result);
 }

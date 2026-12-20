@@ -1,7 +1,7 @@
 // Screen-only state (not saved): which screen is open and form choices.
 
-export type Route = 'map' | 'mining' | 'refining' | 'crafting' | 'stall' | 'city' | 'inventory' | 'hangar' | 'settings' | 'queue';
-export type CityTab = 'mission' | 'tasks' | 'present';
+export type Route = 'map' | 'mining' | 'refining' | 'crafting' | 'stall' | 'city' | 'inventory' | 'hangar' | 'settings' | 'queue' | 'records';
+export type CityTab = 'mission' | 'tasks' | 'present' | 'works';
 export type TradeTab = 'stall' | 'broker' | 'kits';
 /** Sites on the asteroid map: the three colonies, the oil fields and the abandoned colony. */
 export type MapSite = 'authority' | 'union' | 'corporate' | 'oil' | 'abandoned';

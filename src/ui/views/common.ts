@@ -1,3 +1,4 @@
+import { FRESH_SPEED } from '../../engine/perks';
 import { getItem } from '../../data/items';
 import type { SkillId } from '../../data/types';
 import { HOME_COLONY, SKILLS, getColony } from '../../data/world';
@@ -29,6 +30,7 @@ export const ROUTE_NAMES: Record<Route, string> = {
   hangar: 'Hangar',
   settings: 'Settings',
   queue: 'Shift queue',
+  records: 'Records',
 };
 
 const SKILL_ROUTE: Record<SkillId, Route> = { mining: 'mining', refining: 'refining', crafting: 'crafting', trading: 'stall' };
@@ -67,7 +69,7 @@ export function actionBar(s: GameState): string {
     `<button class="btn ghost sm${ui.panel === id ? ' on' : ''}" data-act="panel" data-panel="${id}" aria-expanded="${ui.panel === id}">${label} ${ui.panel === id ? '▴' : '▾'}</button>`;
   return `<div class="abar${cur ? '' : ' is-idle'}">
       ${now}
-      <div class="ab-next">${nextTxt}</div>
+      <div class="ab-next">${nextTxt}${s.buffs.fresh > 0 ? `<span class="chip fresh" title="Back after 4 h or more: every action runs faster">Fresh shift ×${FRESH_SPEED} · <span data-live="fresh">${duration(s.buffs.fresh)}</span></span>` : ''}</div>
       <div class="ab-btns"><button class="btn ghost sm${ui.route === 'queue' ? ' on' : ''}" data-act="route" data-to="queue">Queue ${s.queue.length}/${s.queueSlots}</button>${btn('log', 'Log')}${cur ? '<button class="btn ghost sm" data-act="stopall">Stop</button>' : ''}</div>
       ${exportLine(s)}
     </div>
@@ -104,6 +106,7 @@ export function sidebar(s: GameState): string {
     ['stall', 'Trade ring'],
     ['inventory', 'Inventory'],
     ['hangar', 'Hangar'],
+    ['records', 'Records'],
   ] as [Route, string][]).filter(([r]) => isUnlocked(s, r));
   const more = GATED.some((r) => !isUnlocked(s, r)) ? '<p class="side-more">More opens as the oil depot mission goes on.</p>' : '';
   return `<nav class="side" aria-label="Game sections">

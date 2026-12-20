@@ -17,6 +17,40 @@ const fail = (reason: string): Outcome => ({ ok: false, reason });
 
 export const currentOilStep = (s: GameState): OilStep | null => OIL_CHAIN[s.oil.step] ?? null;
 
+// ---------- Starter task (D30) ----------
+
+/**
+ * Superintendent Hale's first job: a quick win in the first few minutes
+ * (about 3 minutes of copper at the starting fee) before the long oil depot
+ * chain. It pays right away.
+ */
+export const STARTER = {
+  name: 'Prove your worth',
+  text: 'Hale wants to see you can swing a pick. Bring 25 copper.',
+  deliver: { copper: 25 } as Readonly<Record<string, number>>,
+  reward: { credits: 250, rep: 2_500, miningXp: 1_500 },
+} as const;
+
+export function starterBlockReason(s: GameState): string | null {
+  if (s.starterDone) return 'Already handed in';
+  for (const [id, n] of Object.entries(STARTER.deliver)) {
+    const have = countItem(s.inventory, id);
+    if (have < n) return `Need ${n - have} more ${getItem(id).name}`;
+  }
+  return null;
+}
+
+export function turnInStarter(s: GameState): Outcome {
+  const reason = starterBlockReason(s);
+  if (reason) return fail(reason);
+  for (const [id, n] of Object.entries(STARTER.deliver)) removeItem(s.inventory, id, n, 'lowest');
+  s.credits += STARTER.reward.credits;
+  s.rep[HOME_COLONY] += STARTER.reward.rep;
+  s.xp.mining += STARTER.reward.miningXp;
+  s.starterDone = true;
+  return { ok: true };
+}
+
 /** Index of the "Open for business" step, whose stall sales count toward the token. */
 const SALES_STEP = OIL_CHAIN.findIndex((st) => st.salesValue != null);
 

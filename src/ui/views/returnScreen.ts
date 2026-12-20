@@ -1,3 +1,4 @@
+import { FRESH_MS, FRESH_SPEED, fullOfflineMs } from '../../engine/perks';
 import { getItem } from '../../data/items';
 import { SKILLS, getColony } from '../../data/world';
 import { msToNextBoard } from '../../engine/contracts';
@@ -116,13 +117,14 @@ export function returnScreen(s: GameState, a: Away, now: number): string {
       <div class="rs-top">
         <div><small class="kicker">Shift report // Deepcore Base</small>
           <h2 id="rs-title" class="rs-title">Welcome back, miner.</h2>
-          <p class="num rs-away">Away ${duration(a.awayMs)}${a.effectiveMs < a.awayMs - 60_000 ? ` <span class="dim">(counted as ${duration(a.effectiveMs)}: time after 24 h counts at half)</span>` : ''}</p></div>
+          <p class="num rs-away">Away ${duration(a.awayMs)}${a.effectiveMs < a.awayMs - 60_000 ? ` <span class="dim">(counted as ${duration(a.effectiveMs)}: time after ${duration(fullOfflineMs(s))} counts at half)</span>` : ''}</p></div>
         <div class="rs-skipwrap"><span class="logo-big" aria-hidden="true"></span><button class="btn ghost sm" data-act="rs-skip">Skip</button></div>
       </div>
       ${creditsRow}${minedRows}${made}
       ${skills ? `<div class="rs-skills">${skills}</div>` : ''}
       ${cards ? `<div class="rs-cards">${cards}</div>` : ''}
       ${best}
+      ${a.fresh ? `<div class="rs-best rs-fresh rs-in" style="${at()}"><small>Fresh shift</small><b class="pix">Every action ${Math.round((FRESH_SPEED - 1) * 100)}% faster</b><span>For the next ${duration(FRESH_MS)}. Rested crews work harder.</span></div>` : ''}
       <div class="rs-goal rs-in" style="${at()}">
         <small class="kicker amber-k">Next goal</small><b>${esc(g.title)}</b>
         ${g.progress != null ? `<span class="thin"><i style="width:${(g.progress * 100).toFixed(0)}%"></i></span>` : ''}

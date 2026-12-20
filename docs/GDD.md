@@ -74,7 +74,7 @@ The **asteroid map** (D15) shows the three bases, the **oil fields** (open with 
 
 \* Once the oil depot is open.
 
-**Reputation** is one number for the whole colony: rank n needs 25,000 × n² (rank 10 = 2.5M). The fee falls in even steps from 60% to 10% at rank 10. Rank 4 opens the kit trader; home ranks 4 and 7 open Improved and Advanced ship parts.
+**Reputation** is one number for the whole colony: rank n needs 25,000 × n² (rank 10 = 2.5M). The fee falls in even steps from 60% to 10% at rank 10. Rank 4 opens the kit trader; home ranks 4 and 7 open Improved and Advanced ship parts. **Every rank also has a perk (D30, `src/data/ranks.ts`):** 1: +5% stall speed, Colony Rust livery · 2: +5% refining and crafting speed · 3: +4 h full-rate offline, Burnished Copper livery · 4: +5% mining speed · 5: +5% stall speed, Bone White livery · 6: +5% refining and crafting · 7: +4 h full-rate offline · 8: +5% mining, Signal Red livery · 9: +5% refining, crafting and stall · 10: the prestige award and, with it, Prestige Gold.
 
 **Earning reputation**
 
@@ -121,11 +121,15 @@ There's **no market buying** in v0.1 (D3): every good is self-made, so reputatio
 | Ferro-Titanium | 75 | ×1.4 | 60,000 |
 | Gravsteel | 85 | ×1.5 | 150,000 |
 
-**Credit sinks:** kits, ship install fees (2,500 / 50,000 / 250,000 per part by tier, plus systems), crash repairs.
+**Credit sinks:** kits, ship install fees (2,500 / 50,000 / 250,000 per part by tier, plus systems), crash repairs, **colony works upgrades** and **bought liveries** (D30).
+
+**Colony works upgrades (D30, City Center → Upgrades, `src/data/upgrades.ts`):** Drill bits (mining), Furnace lining (refining), Workbench (crafting), Stall sign (stall). Five levels each, +5% speed per level; prices 1,500 / 6,000 / 20,000 / 50,000 / 120,000. Level n needs that skill at 10 × n.
+
+**Speed bonuses (D30, `src/engine/perks.ts`):** rank perks, upgrades and skill milestones (+2% for that skill every 10 levels) add together; the fresh-shift boost (×1.25) and the robot (×1.25) multiply on top.
 
 ## City Center and contracts
 
-City Center (mood board) has three desks:
+City Center (mood board) has four desks (Mission desk, Task board, Present ore, and Upgrades, D30):
 
 - **Mission desk:** the **oil depot chain**, the Authority's story contract. It teaches every skill and opens the hangar and the oil fields.
 
@@ -168,7 +172,11 @@ The secondary action: it runs alongside the queue without a slot and finishes of
 
 ## Idle systems and the return screen
 
-**Offline progress:** on return, time away is played through the engine (first 24 h fully, next 48 h at half, nothing after 72 h). A background tab that wakes after more than a minute counts the gap the same way.
+**Offline progress:** on return, time away is played through the engine (first 24 h fully, +4 h at ranks 3 and 7; the next 48 h at half; nothing after that).
+
+**Fresh shift (D30):** back after 4 h or more, every action runs 25% faster for 30 minutes. The return screen and the action bar show it.
+
+**Notifications (D30):** opt-in in Settings: a browser notification when the queue runs out while the tab is in the background. A background tab that wakes after more than a minute counts the gap the same way.
 
 **Return screen** (mood board "While you were away"), about 4 s, tap to skip:
 
@@ -185,7 +193,13 @@ The secondary action: it runs alongside the queue without a slot and finishes of
 
 **Lore names:** Superintendent Hale (mine superintendent), Administrator Silas Varn (Colony Administrator), the Combine (the corporation behind the Corporate Base and every leased hull).
 
-**First-run guidance:** a "Next goal" card follows the oil depot chain, then the Shift Scheduler, the ship's parts, fuel and the launch, then home rank. It can be hidden in Settings.
+**Starter task (D30):** Superintendent Hale's first job, *Prove your worth*: 25 copper (about 3 minutes) for 250 credits, 2,500 standing and 1,500 Mining XP. It sits above the oil depot chain on the Mission desk.
+
+**First-run guidance:** a "Next goal" card follows the starter task, then the oil depot chain, then the Shift Scheduler, the ship's parts, fuel and the launch, then home rank. It can be hidden in Settings. **One-tap goals (D30):** when you're idle, its button starts the action it names ("▶ Mine Copper"); turn-ins hand in from the card.
+
+**Records (D30, menu → Records, opens with the first achievement):** best quality and amount made per item, stall sales, and 17 achievements that pay credits when earned (`src/engine/records.ts`). Masterwork (quality 80+) also unlocks the Hazard Amber livery.
+
+**Liveries (D30, Hangar → Paint shop, `src/data/liveries.ts`):** cosmetic ship colours from the 12-colour palette; they change only the look (the Paint *part* still cuts repair bills). Yard Grey (free); Colony Rust, Burnished Copper, Bone White, Signal Red (ranks 1, 3, 5, 8); HUD Cyan 20,000 cr and Void Black 75,000 cr; Hazard Amber (Masterwork); **Prestige Gold** (full prestige: rank 10 and the oil depot). The ship shows its livery in the hangar and in flight.
 
 **Saves:** saved in the browser every second; versioned format with migration; damaged saves fall back to a backup slot (refreshed every 30 min and before any import or reset); export/import as a `DEEPCORE:` code. Clock changes on the device can cheat offline time; accepted for now.
 

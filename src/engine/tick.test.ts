@@ -54,7 +54,7 @@ describe('mining', () => {
     startAction(s, { kind: 'mine', target: 'copper' });
     advance(s, 10 * HOUR, quietRng);
     expect(s.queue).toHaveLength(1);
-    expect(s.queue[0]!.elapsedMs).toBe(10 * HOUR);
+    expect(s.queue[0]!.elapsedMs).toBeCloseTo(10 * HOUR, 0);
   });
 
   it('moves on exactly when a time limit runs out', () => {

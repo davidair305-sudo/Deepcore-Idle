@@ -1,12 +1,18 @@
+import { FRESH_SPEED, MILESTONE_EVERY, MILESTONE_SPEED, perkSpeed, speedParts } from '../../engine/perks';
+import type { SkillId } from '../../data/types';
+import { ACHIEVEMENTS } from '../../engine/records';
+import { getLivery } from '../../data/liveries';
+import { UPGRADES, UPGRADE_LEVEL_STEP } from '../../data/upgrades';
+import { upgradeBlockReason, upgradeLevel } from '../../engine/upgrades';
 import { CRAFTABLES, getItem, isReachable } from '../../data/items';
 import type { ColonyId } from '../../data/types';
-import { COLONIES, HOME_COLONY, KITS, KIT_TRADER_RANK, OIL_CHAIN, getColony } from '../../data/world';
+import { COLONIES, HOME_COLONY, KITS, KIT_TRADER_RANK, OIL_CHAIN, SKILLS, getColony } from '../../data/world';
 import { MINE_TIME_MS, actionTimeMs, blockReason, equippedKit, getBar, getOre, keptOrePerAction, level } from '../../engine/actions';
-import { CONTRACT_COOLDOWN_MS, boardFor, contractCooldownMs, currentOilStep, msToNextBoard, oilBlockReason } from '../../engine/contracts';
+import { CONTRACT_COOLDOWN_MS, STARTER, boardFor, contractCooldownMs, currentOilStep, msToNextBoard, oilBlockReason, starterBlockReason } from '../../engine/contracts';
 import { countItem, qualitiesOf } from '../../engine/inventory';
 import { qualityTier } from '../../engine/quality';
 import { colonyFee, rankForRep, rankProgress } from '../../engine/reputation';
-import { MAX_WARES, currentWare, normalSpeedPrice, saleSpeed, saleTimeMs } from '../../engine/stall';
+import { MAX_WARES, currentWare, normalSpeedPrice, saleSpeed } from '../../engine/stall';
 import type { ActionKind, GameState, QueueStep } from '../../engine/state';
 import { marketValue, unitValue } from '../../engine/value';
 import { esc, fmt, money, pct } from '../format';
@@ -140,8 +146,24 @@ export function miningScreen(s: GameState): string {
     .join('');
   const colours = c.ores.map((o) => ({ copper: P.copper, tin: P.plate, iron: P.rust, nickel: P.bone, cobalt: P.cyan, silicate: P.bone, ferrocite: P.red, titanium: P.plate, gravium: P.cyan, cryolite: P.cyan, palladium: P.molten, nullstone: P.gunmetal })[o] ?? P.copper);
   return `${banner(`${colonyLabel(s.colony)} // Deep shaft`, 'Mining', ['Colony fee', pct(colonyFee(s.colony, s.rep[s.colony]))], miningScene(colours, running(s, 'mine')))}
+    ${speedLine(s, 'mining')}
     <p class="note">Kit: <b>${esc(equippedKit(s).name)}</b> ×${equippedKit(s).yieldMultiplier} · The colony takes its fee from your ore, never your XP. Higher Mining level means better ore quality.</p>
     <div class="cards">${cards}</div>`;
+}
+
+/** Where a skill's speed bonus comes from (D30), and the next milestone. */
+function speedLine(s: GameState, skill: SkillId): string {
+  const p = speedParts(s, skill);
+  const bits = [
+    p.rank ? `rank +${Math.round(p.rank * 100)}%` : '',
+    p.upgrades ? `upgrades +${Math.round(p.upgrades * 100)}%` : '',
+    p.milestones ? `milestones +${Math.round(p.milestones * 100)}%` : '',
+    p.fresh ? `fresh shift ×${FRESH_SPEED}` : '',
+  ].filter(Boolean);
+  const lv = level(s, skill);
+  const next = lv >= 99 ? '' : ` Next milestone: level ${(Math.floor(lv / MILESTONE_EVERY) + 1) * MILESTONE_EVERY} (+${Math.round(MILESTONE_SPEED * 100)}% speed).`;
+  const total = Math.round((perkSpeed(s, skill) - 1) * 100);
+  return `<p class="speedline">Speed bonus <b>+${total}%</b>${bits.length ? ` (${bits.join(' · ')})` : ''}.${next}</p>`;
 }
 
 function recipeLine(s: GameState, recipe: Readonly<Record<string, number>>): string {
@@ -171,6 +193,7 @@ export function refiningScreen(s: GameState): string {
     })
     .join('');
   return `${banner(`${colonyLabel(s.colony)} // Smelter`, 'Refining', undefined, refiningScene(running(s, 'refine')))}
+    ${speedLine(s, 'refining')}
     <p class="note">Bars keep 70% of their ore's quality at the level requirement, rising to 100% with skill. The NPC refiner is instant but keeps 40% of the bars, pours worse bars and gives no XP.</p>
     <div class="cards">${cards}</div>`;
 }
@@ -206,6 +229,7 @@ export function craftingScreen(s: GameState): string {
       : `<p class="note">Crafting turns bars and gems into ship components and jewelry. Higher Crafting means fewer botched crafts and better quality.</p>
          ${group('Ship components', 'part')}${group('Gems and jewelry', 'jewelry')}`;
   return `${banner('Workshop // Fabrication bay', 'Crafting', undefined, craftingScene(running(s, 'craft') || running(s, 'assemble')))}
+    ${speedLine(s, 'crafting')}
     <div class="tabs" role="tablist"><button role="tab" class="tab${tab === 'items' ? ' on' : ''}" aria-selected="${tab === 'items'}" data-act="craft-tab" data-tab="items">Items</button>
       <button role="tab" class="tab${tab === 'parts' ? ' on' : ''}" aria-selected="${tab === 'parts'}" data-act="craft-tab" data-tab="parts">Ship parts${s.oil.hangar ? '' : ' · locked'}</button></div>
     ${body}`;
@@ -305,7 +329,7 @@ export function stallScreen(s: GameState): string {
   const tl = level(s, 'trading');
   const cur = currentWare(s);
   const open = running(s, 'sell');
-  const est = cur ? perHour(saleTimeMs(s)) * marketValue(s.colony, cur.item, qualitiesOf(s.inventory, cur.item, cur.pick)[0] ?? 1) * cur.price : 0;
+  const est = cur ? perHour(actionTimeMs(s, fakeStep(s, 'sell', 'stall'))) * marketValue(s.colony, cur.item, qualitiesOf(s.inventory, cur.item, cur.pick)[0] ?? 1) * cur.price : 0;
   const customers = open ? Math.max(2, Math.round(3 + (s.stall.length ? s.stall.reduce((a, w) => a + saleSpeed(w.price, tl), 0) / s.stall.length : 0) * 5)) : 2;
 
   const ids = Object.keys(s.inventory);
@@ -326,6 +350,7 @@ export function stallScreen(s: GameState): string {
     .join('');
   const banner2 = banner(`${colonyLabel(s.colony)} // Trade ring`, 'Market', [open ? 'Your stall earns' : 'Your stall would earn', `${fmt(est)} CR/H`], tradeRingScene(s.stall.map((w) => (p: Px, x: number, y: number) => drawItem(p, w.item, x, y)), customers, open));
   return `${banner2}
+    ${speedLine(s, 'trading')}
     <section class="stallbar">
       <div class="stallbar-h"><div><h2>Your stall</h2><p class="dim">Tap a spot to fill it or set its price. Spot 1 sells first; each sale also earns reputation.</p></div>
         <div class="stallbar-go">${actionButtons(s, 'sell', 'stall', s.stall.length && cur ? null : 'Put goods on the stall first')}</div></div>
@@ -364,6 +389,19 @@ function cashOutTable(s: GameState, mode: 'donate' | 'broker'): string {
     })
     .join('');
   return `<div class="scroll"><table><thead><tr><th>Item</th><th>Qty</th><th>Quality</th><th>Value each</th><th>${mode === 'donate' ? 'Present' : 'Sell'}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/** Hale's starter task (D30), shown above the oil depot chain until it's handed in. */
+function starterCard(s: GameState): string {
+  if (s.starterDone) return '';
+  const need = STARTER.deliver.copper ?? 25;
+  const have = countItem(s.inventory, 'copper');
+  const reason = starterBlockReason(s);
+  return `<aside class="panel stepcard starter"><small class="kicker">First job · Superintendent Hale</small>
+    <h3 class="pix">${esc(STARTER.name)}</h3><p>${esc(STARTER.text)}</p>
+    <div class="stat"><small>Progress</small><b class="num cyan-t"><span class="${have >= need ? '' : 'short'}">${fmt(Math.min(have, need))} / ${fmt(need)} Copper</span></b></div>
+    <small class="kicker">Reward</small><p class="amber-t">+${fmt(STARTER.reward.credits)} cr · +${fmt(STARTER.reward.rep)} Deepcore Colony rep · +${fmt(STARTER.reward.miningXp)} mining XP</p>
+    <button class="btn amber wide" data-act="starter" ${reason ? 'disabled' : ''}>${reason ? esc(reason) : 'Turn in'}</button></aside>`;
 }
 
 function missionTab(s: GameState): string {
@@ -407,7 +445,7 @@ function missionTab(s: GameState): string {
         <small class="kicker">Reward</small><p class="amber-t">${esc(reward)}</p>
         <button class="btn amber wide" data-act="oil" ${reason ? 'disabled' : ''}>${reason ? esc(reason) : 'Turn in'}</button></aside>`
     : `<aside class="panel stepcard"><h3 class="pix">Oil depot open</h3><p>The oil fields are yours. Extracting oil and refining fuel arrive with the ship build.</p></aside>`;
-  return `<div class="row-h"><h2>Mission · Open the oil depot</h2><span class="num cyan-t">${Math.min(s.oil.step, OIL_CHAIN.length)} of ${OIL_CHAIN.length} steps done</span></div>
+  return `${starterCard(s)}<div class="row-h"><h2>Mission · Open the oil depot</h2><span class="num cyan-t">${Math.min(s.oil.step, OIL_CHAIN.length)} of ${OIL_CHAIN.length} steps done</span></div>
     <p class="note">Given by Administrator Silas Varn. <button class="linkbtn" data-act="dlg-replay" data-id="varn">Hear his briefing again</button></p>
     <div class="missiongrid"><ol class="msteps">${rows}</ol>${card}</div>`;
 }
@@ -435,21 +473,71 @@ function presentTab(s: GameState): string {
   return `<p class="note">Present goods to the ${esc(colonyLabel(s.colony))} government: 80% of their value becomes standing here, and you get 20% back in credits. Higher standing lowers this colony's mining fee. The worst-quality units go first.</p>${cashOutTable(s, 'donate')}`;
 }
 
+/** Colony works (D30): credit upgrades that speed up one skill each. */
+function worksTab(s: GameState): string {
+  const cards = UPGRADES.map((u) => {
+    const lv = upgradeLevel(s, u.id);
+    const max = u.prices.length;
+    const reason = upgradeBlockReason(s, u.id);
+    const skill = SKILLS.find((k) => k.id === u.skill)!.name;
+    const pips = Array.from({ length: max }, (_, i) => `<i${i < lv ? ' class="on"' : ''}></i>`).join('');
+    const btn = lv >= max
+      ? '<span class="tag amber">Maxed</span>'
+      : `<button class="btn ${reason ? 'ghost' : 'amber'}" data-act="upgrade" data-id="${u.id}" ${reason ? 'disabled' : ''}>${reason ? esc(reason) : `Buy · ${fmt(u.prices[lv]!)} cr`}</button>`;
+    return `<article class="card works">
+      <div class="ihead"><div><h3>${esc(u.name)}</h3><p class="num">${skill} · level ${lv}/${max}</p></div></div>
+      <p class="dim">${esc(u.text)} Each level: ${skill.toLowerCase()} actions ${Math.round(u.speedPerLevel * 100)}% faster.</p>
+      <div class="cells pips">${pips}</div>
+      <p class="num cyan-t">Now +${Math.round(u.speedPerLevel * lv * 100)}%${lv < max ? ` → +${Math.round(u.speedPerLevel * (lv + 1) * 100)}%` : ''}</p>
+      ${btn}</article>`;
+  }).join('');
+  return `<p class="note">Spend credits on the colony's workshops. Level <b>n</b> of an upgrade needs that skill at level <b>${UPGRADE_LEVEL_STEP} × n</b>. Ship liveries are in the Hangar's paint shop.</p>
+    <div class="cards">${cards}</div>`;
+}
+
 export function cityScreen(s: GameState, now: number): string {
   const r = rankForRep(s.rep[s.colony]);
   const tab = ui.cityTab;
-  const body = tab === 'mission' ? missionTab(s) : tab === 'tasks' ? tasksTab(s, now) : presentTab(s);
+  const body = tab === 'mission' ? missionTab(s) : tab === 'tasks' ? tasksTab(s, now) : tab === 'works' ? worksTab(s) : presentTab(s);
   return `${banner(`${colonyLabel(s.colony)} // City Center`, 'City Center', ['Gov. standing', `Rank ${r}`])}
     <div class="scene-box">${cityCenterScene()}</div>
     ${tabs('city-tab', tab, [
       ['tasks', 'Task board'],
       ['mission', 'Mission desk'],
       ['present', 'Present ore'],
+      ['works', 'Upgrades'],
     ])}
     ${body}
     <h2>Your standing</h2>
     <div class="standing-wide">${standingPanel(s)}</div>
     ${rankLadder(s)}`;
+}
+
+// ---------- Records (D30) ----------
+
+export function recordsScreen(s: GameState): string {
+  const earned = s.records.achievements.length;
+  const ach = ACHIEVEMENTS.map((a) => {
+    const done = s.records.achievements.includes(a.id);
+    const p = done ? 1 : a.progress(s);
+    const reward = [a.credits ? `${fmt(a.credits)} cr` : '', a.livery ? `${getLivery(a.livery).name} livery` : ''].filter(Boolean).join(' + ');
+    return `<li class="ach${done ? ' done' : ''}"><span class="ach-mark" aria-hidden="true">${done ? '★' : '☆'}</span>
+      <div><b>${esc(a.name)}</b><small>${esc(a.text)} · ${esc(reward)}</small>${done ? '' : `<span class="thin"><i style="width:${(p * 100).toFixed(0)}%"></i></span>`}</div></li>`;
+  }).join('');
+  const ids = Object.keys(s.records.made).sort((a, b) => (s.records.best[b] ?? 0) - (s.records.best[a] ?? 0));
+  const rows = ids
+    .map((id) => {
+      const q = s.records.best[id] ?? 0;
+      return `<tr><td>${iconBox(id)} ${esc(getItem(id).name)}</td><td class="n">${fmt(s.records.made[id] ?? 0)}</td><td>q${q} ${qualityTier(q).name}</td></tr>`;
+    })
+    .join('');
+  return `${banner('Deepcore Base // Records office', 'Records', ['Achievements', `${earned} / ${ACHIEVEMENTS.length}`])}
+    <h2>Achievements</h2>
+    <p class="note">Each pays a reward when you earn it, online or offline.</p>
+    <ul class="achlist">${ach}</ul>
+    <h2>Your best work</h2>
+    <p class="note">Everything you've made, and the best quality you've reached. Stall sales so far: <b>${fmt(s.records.sold)} cr</b>.</p>
+    ${rows ? `<div class="scroll"><table><thead><tr><th>Item</th><th>Made</th><th>Best quality</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="note">Nothing made yet.</p>'}`;
 }
 
 // ---------- Inventory ----------

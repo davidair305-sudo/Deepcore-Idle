@@ -9,7 +9,9 @@ import { qualityTier } from '../../engine/quality';
 import { arrivalChance, launchBlockReason, missingRequired, shipRating, tripFuel } from '../../engine/ship';
 import type { GameState } from '../../engine/state';
 import { duration, esc, fmt } from '../format';
-import { hangarScene } from '../pixel';
+import { hangarScene, shipPreview } from '../pixel';
+import { LIVERIES, getLivery } from '../../data/liveries';
+import { liveryLockReason, unlockedLiveries } from '../../engine/upgrades';
 import { ui } from '../uiState';
 import { actionButtons, banner } from './common';
 
@@ -194,7 +196,7 @@ export function hangarScreen(s: GameState): string {
     return `<li><span>${esc(def.name)}</span>${part ? `<i class="qbar"><b style="width:${part.quality}%"></b></i><span class="num">${TIERS[part.tier].name[0]} · q${part.quality}</span>` : '<i class="qbar"></i><span class="dim">empty</span>'}</li>`;
   }), ...SYSTEMS.map((x) => `<li><span>${esc(x.name)}</span><i class="qbar"><b style="width:${s.ship.systems.includes(x.id) ? 100 : 0}%"></b></i><span class="${s.ship.systems.includes(x.id) ? 'cyan-t' : 'dim'}">${s.ship.systems.includes(x.id) ? 'on' : 'off'}</span></li>`)].join('');
   return `${banner('Deepcore Base // Bay 02', s.ship.awarded ? 'Government vessel' : 'Starter hauler', ['Arrival odds', pct(odds)])}
-    <div class="scene-box slim">${hangarScene(Object.keys(s.ship.parts).length > 0)}</div>
+    <div class="scene-box slim">${hangarScene(Object.keys(s.ship.parts).length > 0, getLivery(s.ship.livery))}</div>
     <div class="hangar2">
       <section class="panel launchcheck">
         <div class="panel-h"><span>Ready to launch?</span><span class="num">${s.ship.launches} launch${s.ship.launches === 1 ? '' : 'es'} · ${s.ship.crashes} crash${s.ship.crashes === 1 ? '' : 'es'}</span></div>
@@ -209,5 +211,28 @@ export function hangarScreen(s: GameState): string {
         <ul class="shiplist">${parts}</ul>
         <button class="btn ghost sm" data-act="route-parts">Build or upgrade parts</button>
       </section>
+      ${paintShop(s)}
     </div>`;
+}
+
+/** Paint shop (D30): cosmetic liveries earned from ranks and achievements, bought, or from full prestige. */
+function paintShop(s: GameState): string {
+  const cards = LIVERIES.map((l) => {
+    const lock = liveryLockReason(s, l);
+    const on = s.ship.livery === l.id;
+    const btn = on
+      ? '<span class="tag amber">On your ship</span>'
+      : lock === null
+        ? `<button class="btn ghost sm" data-act="livery" data-id="${l.id}">Paint</button>`
+        : l.source.kind === 'buy'
+          ? `<button class="btn ${s.credits >= l.source.price ? 'amber' : 'ghost'} sm" data-act="livery-buy" data-id="${l.id}" ${s.credits < l.source.price ? 'disabled' : ''}>Buy · ${fmt(l.source.price)} cr</button>`
+          : `<small class="dim">${esc(lock)}</small>`;
+    return `<li class="livery${on ? ' on' : ''}${lock && l.source.kind !== 'buy' ? ' locked' : ''}${l.source.kind === 'prestige' ? ' prestige' : ''}">
+      <span class="livery-ship">${shipPreview(l)}</span><b>${esc(l.name)}</b>${btn}</li>`;
+  }).join('');
+  return `<section class="panel paintshop">
+      <div class="panel-h"><span>Paint shop</span><span class="num">${unlockedLiveries(s).length} / ${LIVERIES.length}</span></div>
+      <p class="dim">Liveries change how your ship looks, nothing else. Earn them with ranks and achievements, buy a few, and paint it <b class="amber-t">Prestige Gold</b> once you reach full prestige.</p>
+      <ul class="liveries">${cards}</ul>
+    </section>`;
 }

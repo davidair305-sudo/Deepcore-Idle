@@ -3,7 +3,7 @@ import { level } from '../engine/actions';
 import { rankForRep } from '../engine/reputation';
 import { seededRng } from '../engine/rng';
 import { newGame, type GameState } from '../engine/state';
-import { advance } from '../engine/tick';
+import { applyOffline } from '../engine/offline';
 import { CHECK_IN_MS, checkIn } from './bot';
 import { LAUNCH_PARTS } from '../data/ship';
 import { shipRating } from '../engine/ship';
@@ -64,7 +64,8 @@ export function runSim(days: number, seed = 1): Milestones {
     for (let k = before; k < s.oil.step; k++) m.oilSteps[k] = day;
     const r = rankForRep(s.rep[HOME_COLONY]);
     for (let k = 1; k <= r; k++) m.homeRanks[k] ??= day;
-    advance(s, CHECK_IN_MS, rng);
+    // The real offline path: the cap, rank perks and the fresh-shift boost (D30) all apply.
+    applyOffline(s, CHECK_IN_MS, rng);
     now += CHECK_IN_MS;
     if (now % 86_400_000 === 0) {
       m.daily.push({

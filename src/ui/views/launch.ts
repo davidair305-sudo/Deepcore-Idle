@@ -3,6 +3,11 @@ import type { LaunchResult } from '../../engine/ship';
 import type { GameState } from '../../engine/state';
 import { esc, fmt } from '../format';
 import { travelScene } from '../pixel';
+import { getLivery } from '../../data/liveries';
+import { store } from '../store';
+
+/** The ship flies in its livery (D30). */
+const paint = () => getLivery(store.state.ship.livery);
 
 // Launch overlay (docs/SHIP.md section 5): the travel roll, then the result.
 // Crashes get the "Ooopsie, we crashed" damage report (D20); arriving shows
@@ -12,7 +17,7 @@ const pct = (f: number) => `${Math.round(f * 100)}%`;
 const partName = (slot: string) => PARTS.find((p) => p.id === slot)!.name;
 
 export function rollingView(chance: number): string {
-  return `<div class="lp-scene rolling">${travelScene('roll')}</div>
+  return `<div class="lp-scene rolling">${travelScene('roll', paint())}</div>
     <div class="lp-body"><small class="kicker">Launch // ${esc(TRIPS.abandoned.name)}</small>
       <h2 class="rs-title">Burning for orbit…</h2>
       <p class="num rs-away">Arrival odds ${pct(chance)}</p>
@@ -30,7 +35,7 @@ export function resultView(s: GameState, r: LaunchResult): string {
       )
       .join('');
     const bill = Math.ceil(s.ship.repairBill);
-    return `<div class="lp-scene">${travelScene('crash')}</div>
+    return `<div class="lp-scene">${travelScene('crash', paint())}</div>
       <div class="lp-body"><small class="kicker red-k">Crash landing // Deepcore Colony</small>
         <h2 class="rs-title">Ooopsie, we crashed.</h2>
         <p class="lp-sub pix">Damage report</p>
@@ -44,14 +49,14 @@ export function resultView(s: GameState, r: LaunchResult): string {
         </div></div>`;
   }
   if (r.outcome === 'encounter' && r.encounter)
-    return `<div class="lp-scene">${travelScene('back')}</div>
+    return `<div class="lp-scene">${travelScene('back', paint())}</div>
       <div class="lp-body"><small class="kicker">Encounter // ${esc(TRIPS.abandoned.name)} route</small>
         <h2 class="rs-title">Something out there.</h2>
         <div class="rs-card ${r.encounter.good ? 'good' : 'bad'}">${esc(r.encounter.text)}</div>
         <p class="dim">By the time it was over, the fuel margin was gone. You turned back to Deepcore Colony.</p>
         <div class="rs-stats">${odds}${fuel}</div>
         ${again()}</div>`;
-  return `<div class="lp-scene">${travelScene('back')}</div>
+  return `<div class="lp-scene">${travelScene('back', paint())}</div>
     <div class="lp-body"><small class="kicker">Turned back // Deepcore Colony</small>
       <h2 class="rs-title">Not this time.</h2>
       <p class="dim">The burn wasn't clean enough to make the crossing, so you brought her home safe. Better parts mean better odds.</p>
@@ -63,7 +68,7 @@ const again = () => `<div class="rs-actions"><button class="btn amber" data-act=
 
 export function phase2View(s: GameState, r: LaunchResult): string {
   const tier = s.ship.parts.hull ? TIERS[s.ship.parts.hull.tier].name.toLowerCase() : 'scrap';
-  return `<div class="lp-scene">${travelScene('arrived')}</div>
+  return `<div class="lp-scene">${travelScene('arrived', paint())}</div>
     <div class="lp-body phase2"><small class="kicker">First Flight // Abandoned colony</small>
       <h2 class="rs-title">You made it off the rock.</h2>
       <p>Your ${tier} hauler touched down on the abandoned colony: no fees, no rules, no one waiting. ${

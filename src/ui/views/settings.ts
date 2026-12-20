@@ -5,6 +5,8 @@ import { banner } from './common';
 
 // Settings: saves (export, import, backup), preferences and reset.
 
+const notifySupported = (): boolean => typeof Notification !== 'undefined';
+
 const when = (t: number): string => (t ? new Date(t).toLocaleString() : 'never');
 
 export function settingsScreen(): string {
@@ -31,6 +33,8 @@ export function settingsScreen(): string {
       <div class="panel-h"><span>Preferences</span></div>
       <label class="toggle"><input type="checkbox" data-act="set-tips" ${st.tips ? 'checked' : ''}> Show next-goal tips</label>
       <label class="toggle"><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Level-up sounds</label>
+      <label class="toggle"><input type="checkbox" data-act="set-notify" ${st.notify ? 'checked' : ''} ${notifySupported() ? '' : 'disabled'}> Notify me when my queue runs out</label>
+      <p class="dim">${notifySupported() ? 'Works while this tab is open in the background. Your browser asks for permission the first time.' : 'This browser doesn’t support notifications.'}</p>
       <div class="acts"><button class="btn ghost sm" data-act="dlg-replay" data-id="hale">Replay Hale’s welcome</button><button class="btn ghost sm" data-act="dlg-replay" data-id="varn">Replay Varn’s briefing</button></div>
     </section>
     <section class="panel setting">

@@ -3,6 +3,10 @@ import { COLONIES, HOME_COLONY } from '../data/world';
 import { PARTS, SYSTEMS, TIERS, type Tier } from '../data/ship';
 import { newGame, type ActionKind, type GameState } from '../engine/state';
 import { unlockedGated } from './unlocks';
+import { LIVERIES, isLiveryId } from '../data/liveries';
+import { UPGRADES } from '../data/upgrades';
+import { FRESH_MS } from '../engine/perks';
+import { ACHIEVEMENTS } from '../engine/records';
 
 // Save files (PLAN.md A3): versioned, migrated forward, validated field by
 // field so a damaged or old save can't crash the game. Pure functions only;
@@ -30,9 +34,11 @@ export interface Settings {
   briefingSeen: boolean;
   /** Gated menu sections the player has opened since they unlocked (ui/unlocks.ts); the rest show NEW. */
   seenUnlocks: string[];
+  /** Browser notification when the queue runs out while the tab is in the background (D30). */
+  notify: boolean;
 }
 
-export const defaultSettings = (): Settings => ({ tips: true, sound: true, introSeen: false, briefingSeen: false, seenUnlocks: [] });
+export const defaultSettings = (): Settings => ({ tips: true, sound: true, introSeen: false, briefingSeen: false, seenUnlocks: [], notify: false });
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -86,7 +92,7 @@ export function normalizeState(raw: unknown): GameState {
   s.momentumMs = Math.max(0, num(raw.momentumMs, 0));
   for (const key of ['depletion', 'oreCarry'] as const)
     if (isObj(raw[key])) for (const [k, v] of Object.entries(raw[key] as object)) if (typeof v === 'number' && Number.isFinite(v)) s[key][k] = v;
-  if (isObj(raw.buffs)) s.buffs = { richVein: Math.max(0, num(raw.buffs.richVein, 0)), slowed: Math.max(0, num(raw.buffs.slowed, 0)) };
+  if (isObj(raw.buffs)) s.buffs = { richVein: Math.max(0, num(raw.buffs.richVein, 0)), slowed: Math.max(0, num(raw.buffs.slowed, 0)), fresh: Math.max(0, Math.min(FRESH_MS, num(raw.buffs.fresh, 0))) };
   if (Array.isArray(raw.stall))
     s.stall = raw.stall
       .filter((w): w is Record<string, unknown> => isObj(w) && typeof w.item === 'string')
@@ -115,6 +121,22 @@ export function normalizeState(raw: unknown): GameState {
     s.ship.crashes = Math.max(0, Math.floor(num(sh.crashes, 0)));
     s.ship.robot = sh.robot === true;
     s.ship.awarded = sh.awarded === true;
+    if (Array.isArray(sh.liveries)) s.ship.liveries = LIVERIES.filter((l) => l.source.kind === 'buy' && (sh.liveries as unknown[]).includes(l.id)).map((l) => l.id);
+    if (typeof sh.livery === 'string' && isLiveryId(sh.livery)) s.ship.livery = sh.livery;
+  }
+  // D30. Saves from before the starter task count it as done once any mining has happened.
+  s.starterDone = raw.starterDone === true || (raw.starterDone === undefined && s.xp.mining > 0);
+  if (isObj(raw.upgrades))
+    for (const u of UPGRADES) {
+      const v = Math.floor(num(raw.upgrades[u.id], 0));
+      if (v > 0) s.upgrades[u.id] = Math.min(u.prices.length, v);
+    }
+  if (isObj(raw.records)) {
+    const r = raw.records;
+    for (const key of ['best', 'made'] as const)
+      if (isObj(r[key])) for (const [k, v] of Object.entries(r[key] as object)) if (typeof v === 'number' && Number.isFinite(v) && v > 0) s.records[key][k] = v;
+    s.records.sold = Math.max(0, num(r.sold, 0));
+    if (Array.isArray(r.achievements)) s.records.achievements = ACHIEVEMENTS.map((a) => a.id).filter((id) => (r.achievements as unknown[]).includes(id));
   }
   if (isObj(raw.exports)) {
     const ex = raw.exports;
@@ -171,7 +193,7 @@ export function parseSave(text: string): ParseResult {
       log: normalizeLog(raw.log),
       settings: {
         ...defaultSettings(),
-        ...(isObj(raw.settings) ? { tips: raw.settings.tips !== false, sound: raw.settings.sound !== false, introSeen: raw.settings.introSeen === true, briefingSeen: raw.settings.briefingSeen === true } : {}),
+        ...(isObj(raw.settings) ? { tips: raw.settings.tips !== false, sound: raw.settings.sound !== false, introSeen: raw.settings.introSeen === true, briefingSeen: raw.settings.briefingSeen === true, notify: raw.settings.notify === true } : {}),
         // Saves from before gradual unlocks: everything already open counts as seen, so no NEW badges appear at once.
         seenUnlocks: isObj(raw.settings) && Array.isArray(raw.settings.seenUnlocks) ? raw.settings.seenUnlocks.filter((x): x is string => typeof x === 'string') : unlockedGated(state),
       },

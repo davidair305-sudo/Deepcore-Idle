@@ -15,12 +15,20 @@ describe('rank ladder', () => {
     expect(rankPerks(7).unlocks.join(' ')).toMatch(/Advanced ship parts/);
     expect(rankPerks(10).unlocks.join(' ')).toMatch(/government vessel/);
     expect(rankPerks(0).unlocks).toEqual([]);
-    expect(rankPerks(2).unlocks).toEqual([]);
   });
 
-  it('points at the next rank with an unlock', () => {
-    expect(nextUnlockRank(0)?.rank).toBe(4);
-    expect(nextUnlockRank(4)?.rank).toBe(7);
+  it('gives every rank from 1 to 10 a perk (D30)', () => {
+    for (let r = 1; r <= 10; r++) expect(rankPerks(r).unlocks.length, `rank ${r}`).toBeGreaterThan(0);
+    expect(rankPerks(1).unlocks).toEqual(['+5% stall speed', 'Colony Rust livery']);
+    expect(rankPerks(2).unlocks).toEqual(['+5% refining and crafting speed']);
+    expect(rankPerks(3).unlocks).toEqual(['+4 h of full-rate offline time', 'Burnished Copper livery']);
+    expect(rankPerks(9).unlocks).toEqual(['+5% refining, crafting and stall speed']);
+    expect(rankPerks(10).unlocks.join(' ')).toMatch(/Prestige Gold/);
+  });
+
+  it('points at the next rank with a perk', () => {
+    expect(nextUnlockRank(0)?.rank).toBe(1);
+    expect(nextUnlockRank(4)?.rank).toBe(5);
     expect(nextUnlockRank(9)?.rank).toBe(10);
     expect(nextUnlockRank(10)).toBeNull();
   });

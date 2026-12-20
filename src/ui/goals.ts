@@ -1,7 +1,7 @@
 import { getItem } from '../data/items';
 import { HOME_COLONY, OIL_CHAIN } from '../data/world';
 import { getBar, getCraftable, getOre, level } from '../engine/actions';
-import { currentOilStep, oilBlockReason } from '../engine/contracts';
+import { STARTER, currentOilStep, oilBlockReason, starterBlockReason } from '../engine/contracts';
 import { countItem } from '../engine/inventory';
 import { MAX_RANK, rankForRep, rankProgress } from '../engine/reputation';
 import type { GameState } from '../engine/state';
@@ -26,6 +26,18 @@ export interface Goal {
   go: string;
   /** The button does the step itself (turns in the oil step) instead of only navigating. */
   turnInOil?: true;
+  /** The button hands in Hale's starter task (D30). */
+  turnInStarter?: true;
+  /** One-tap goals (D30): when you're idle, the button starts this action, then shows its screen. */
+  action?: { kind: 'mine' | 'refine' | 'craft'; target: string };
+}
+
+const VERB = { mine: 'Mine', refine: 'Refine', craft: 'Craft' } as const;
+
+/** Give a goal an action. Idle players get a button that starts it ("Start: Mine Copper"). */
+function withAction(s: GameState, g: Goal, kind: 'mine' | 'refine' | 'craft', target: string): Goal {
+  const idle = s.queue.length === 0;
+  return { ...g, action: { kind, target }, go: idle ? `▶ ${VERB[kind]} ${getItem(target).name}` : g.go };
 }
 
 /** Where an item is made, and the level that gates it. */
@@ -42,7 +54,21 @@ function makeHint(s: GameState, id: string): { route: Route; gate: string | null
 export function nextGoal(s: GameState): Goal {
   // Very first visit.
   if (s.xp.mining === 0 && s.queue.length === 0 && Object.keys(s.inventory).length === 0)
-    return { title: 'Start your first shift', detail: 'Open the Mining quarter and start mining copper. It keeps going while you’re away.', progress: null, route: 'mining', go: 'Go mine' };
+    return withAction(s, { title: 'Start your first shift', detail: 'Tap to start mining copper. It keeps going while you’re away.', progress: null, route: 'mining', go: 'Go mine' }, 'mine', 'copper');
+
+  // Hale's starter task (D30): a quick first win before the long oil depot chain.
+  if (!s.starterDone) {
+    const need = STARTER.deliver.copper ?? 25;
+    const have = countItem(s.inventory, 'copper');
+    if (starterBlockReason(s) === null)
+      return { title: `Turn in: ${STARTER.name}`, detail: `Hale's first job is done. Hand in ${need} copper for ${fmt(STARTER.reward.credits)} credits, standing and Mining XP.`, progress: 1, route: 'city', cityTab: 'mission', go: 'Turn in', turnInStarter: true };
+    return withAction(
+      s,
+      { title: `Mine ${fmt(need - have)} more copper`, detail: `${STARTER.name}: ${STARTER.text} ${fmt(have)}/${fmt(need)}`, progress: have / need, route: 'mining', go: 'Go mine' },
+      'mine',
+      'copper',
+    );
+  }
 
   // The Shift Scheduler is worth building as soon as the hangar opens: it doubles the queue.
   if (s.oil.hangar && !s.ship.systems.includes('shiftScheduler') && level(s, 'crafting') >= 10)
@@ -82,13 +108,14 @@ export function nextGoal(s: GameState): Goal {
           go: 'Train',
         };
       }
-      return {
+      const g: Goal = {
         title: `${hint.verb} ${fmt(short)} more ${getItem(id).name}`,
         detail: `Oil depot step ${n} of ${total}: ${step.name}. ${parts.map(([i, kk]) => `${fmt(Math.min(countItem(s.inventory, i), kk))}/${fmt(kk)} ${getItem(i).name}`).join(' · ')}`,
         progress,
         route: hint.route,
         go: hint.verb,
       };
+      return withAction(s, g, hint.route === 'mining' ? 'mine' : hint.route === 'refining' ? 'refine' : 'craft', id);
     }
     if (step.salesValue)
       return {
@@ -120,14 +147,17 @@ export function nextGoal(s: GameState): Goal {
       return { title: 'Pay for repairs', detail: `The crash left a ${fmt(Math.ceil(s.ship.repairBill))} cr repair bill. No launches until it's paid.`, progress: Math.min(1, s.credits / s.ship.repairBill), route: 'hangar', go: 'Hangar' };
     const need = tripFuel(s, 'abandoned');
     const fuel = countItem(s.inventory, 'fuel');
-    if (fuel < need)
-      return {
+    if (fuel < need) {
+      const refine = countItem(s.inventory, 'crudeOil') >= 2;
+      const g: Goal = {
         title: `Make fuel: ${fmt(fuel)} / ${fmt(need)}`,
         detail: 'Mine crude oil in the Mining quarter, then refine it into ship fuel at the Refinery (2 oil → 1 fuel).',
         progress: fuel / need,
-        route: countItem(s.inventory, 'crudeOil') >= 2 ? 'refining' : 'mining',
-        go: countItem(s.inventory, 'crudeOil') >= 2 ? 'Refine' : 'Mine oil',
+        route: refine ? 'refining' : 'mining',
+        go: refine ? 'Refine' : 'Mine oil',
       };
+      return refine ? withAction(s, g, 'refine', 'fuel') : withAction(s, g, 'mine', 'crudeOil');
+    }
     return {
       title: `Launch: ${Math.round(arrivalChance(s, 'abandoned') * 100)}% to arrive`,
       detail: 'Fuel’s loaded. Every launch spends it, and a failure means turning back, an encounter or a crash. Better parts raise the odds.',

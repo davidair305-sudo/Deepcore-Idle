@@ -15,7 +15,9 @@ import {
   stopAll,
   type StepInput,
 } from '../engine/actions';
-import { boardFor, currentOilStep, deliverContract, turnInOilStep } from '../engine/contracts';
+import { boardFor, currentOilStep, deliverContract, turnInOilStep, turnInStarter } from '../engine/contracts';
+import { UPGRADES } from '../data/upgrades';
+import { buyUpgrade, upgradeBlockReason, upgradeLevel } from '../engine/upgrades';
 import { countItem } from '../engine/inventory';
 import { buyKit, donate, sellToBroker } from '../engine/market';
 import { colonyFee, rankForRep } from '../engine/reputation';
@@ -148,6 +150,7 @@ export const CHECK_IN_MS = 12 * 60 * 60 * 1000;
 export function checkIn(s: GameState, now: number, rng: Rng, log?: (r: LaunchResult) => void): void {
   // Hand in the oil chain and contracts wherever possible (colonies switch freely).
   s.colony = HOME_COLONY;
+  turnInStarter(s);
   while (turnInOilStep(s).ok);
   for (const c of COLONIES.filter((x) => x.open)) {
     s.colony = c.id;
@@ -157,6 +160,9 @@ export function checkIn(s: GameState, now: number, rng: Rng, log?: (r: LaunchRes
 
   // Kits: buy the next one once it's usable and affordable (rank 4 at home).
   for (const k of KITS) if (!s.kits.includes(k.id) && k.price > 0 && level(s, 'mining') >= k.miningLevel && s.credits >= k.price) buyKit(s, k.id);
+
+  // Colony works upgrades (D30): buy the cheapest one available, keeping a reserve for install fees.
+  buyUpgrades(s);
 
   // Launch whenever the ship is ready (one roll per launch; fuel is spent either way).
   while (!s.ship.arrived && launchBlockReason(s, 'abandoned') === null) {
@@ -230,6 +236,20 @@ export function checkIn(s: GameState, now: number, rng: Rng, log?: (r: LaunchRes
     enqueue(s, st);
   }
   s.colony = HOME_COLONY;
+}
+
+/** Credits the bot keeps for ship install fees before buying upgrades. */
+export const UPGRADE_RESERVE = 60_000;
+
+function buyUpgrades(s: GameState): void {
+  const reserve = s.oil.hangar ? UPGRADE_RESERVE : 2_000;
+  for (;;) {
+    const options = UPGRADES.filter((u) => upgradeBlockReason(s, u.id) === null)
+      .map((u) => ({ id: u.id, price: u.prices[upgradeLevel(s, u.id)]! }))
+      .filter((o) => s.credits - o.price >= reserve)
+      .sort((a, b) => a.price - b.price);
+    if (!options.length || !buyUpgrade(s, options[0]!.id).ok) return;
+  }
 }
 
 // ---------- Ship building ----------

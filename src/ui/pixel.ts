@@ -333,11 +333,26 @@ const SHIP = [
   '..........aaffaa..............',
 ];
 
-export function drawShip(p: Px, x: number, y: number): void {
-  p.sprite(x, y, SHIP, { a: P.gunmetal, b: P.plate, c: P.cyan, d: P.amber, e: P.copper, f: P.rust });
+/** Ship colours from a livery (D30): body plates and trim. Defaults to Yard Grey. */
+export interface ShipColours {
+  body: string;
+  trim: string;
 }
 
-export function hangarScene(hasShip: boolean): string {
+export function drawShip(p: Px, x: number, y: number, c: ShipColours = { body: P.plate, trim: P.gunmetal }): void {
+  // A gold or amber hull keeps the amber marker readable by switching it to void.
+  const marker = c.body === P.amber || c.body === P.molten ? P.void : P.amber;
+  p.sprite(x, y, SHIP, { a: c.trim, b: c.body, c: P.cyan, d: marker, e: P.copper, f: P.rust });
+}
+
+/** Just the ship, for the paint shop swatches. */
+export function shipPreview(c: ShipColours): string {
+  const p = new Px(32, 13);
+  drawShip(p, 1, 1, c);
+  return p.svg('ship-svg', false);
+}
+
+export function hangarScene(hasShip: boolean, colours?: ShipColours): string {
   const p = new Px(200, 84);
   p.rect(0, 0, 200, 84, P.steel);
   for (let x = 0; x < 200; x += 10) for (let y = 0; y < 84; y += 10) p.px(x + 5, y + 5, P.plate);
@@ -369,7 +384,7 @@ export function hangarScene(hasShip: boolean): string {
   if (hasShip) {
     // The starter ship at 2× on the pad.
     const ship = new Px(30, 11);
-    drawShip(ship, 0, 0);
+    drawShip(ship, 0, 0, colours);
     p.blit(ship, 70, 33, 2);
   }
   return p.svg('scene-svg');
@@ -423,7 +438,7 @@ export function asteroidScene(): string {
 // ---------- Launch (mood board "Travel roll") ----------
 
 /** The ship streaking through stars; `crash` adds smoke and sparks, `arrived` adds the abandoned rock. */
-export function travelScene(variant: 'roll' | 'crash' | 'arrived' | 'back'): string {
+export function travelScene(variant: 'roll' | 'crash' | 'arrived' | 'back', colours?: ShipColours): string {
   const p = new Px(200, 60);
   p.rect(0, 0, 200, 60, P.void);
   const r = seededRng(variant === 'crash' ? 4 : 17);
@@ -444,7 +459,7 @@ export function travelScene(variant: 'roll' | 'crash' | 'arrived' | 'back'): str
     p.px(172, 21, P.amber);
   }
   const ship = new Px(30, 11);
-  drawShip(ship, 0, 0);
+  drawShip(ship, 0, 0, colours);
   const sx = variant === 'arrived' ? 96 : variant === 'back' ? 120 : 70;
   p.blit(ship, sx, 19, 2);
   // Exhaust.

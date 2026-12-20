@@ -1,9 +1,12 @@
+import { getUpgrade } from '../data/upgrades';
+import { getLivery } from '../data/liveries';
+import { buyLivery, buyUpgrade, setLivery } from '../engine/upgrades';
 import { getItem } from '../data/items';
 import type { ColonyId } from '../data/types';
 import { getColony } from '../data/world';
 import { sendExport } from '../engine/exports';
-import { actionTimeMs, enqueue, npcRefineAll, removeStep, startAction, stopAll, targetName } from '../engine/actions';
-import { deliverContract, turnInOilStep } from '../engine/contracts';
+import { actionTimeMs, blockReason, enqueue, npcRefineAll, removeStep, startAction, stopAll, targetName } from '../engine/actions';
+import { STARTER, deliverContract, turnInOilStep, turnInStarter } from '../engine/contracts';
 import { addItem, countItem } from '../engine/inventory';
 import { buyKit, donate, sellToBroker } from '../engine/market';
 import { listWare, moveWare, setWarePrice, unlistWare } from '../engine/stall';
@@ -28,6 +31,7 @@ import {
   inventoryScreen,
   mapScreen,
   miningScreen,
+  recordsScreen,
   refiningScreen,
   stallScreen,
 } from './views/screens';
@@ -45,6 +49,7 @@ const ROUTES: Record<Route, () => string> = {
   hangar: () => hangarScreen(store.state),
   settings: () => settingsScreen(),
   queue: () => queueScreen(store.state, Date.now()),
+  records: () => recordsScreen(store.state),
 };
 
 /** Skill pages lead with their actions; the next-goal card goes below them. */
@@ -149,6 +154,16 @@ function updateLive(): void {
   const cr = root.querySelector<HTMLElement>('[data-live="credits"]');
   if (cr) cr.textContent = `${fmt(s.credits)} CR`;
   if (cur?.durationMs != null) for (const tl of root.querySelectorAll<HTMLElement>('[data-live="timeleft"]')) tl.textContent = duration(cur.durationMs - cur.elapsedMs);
+  for (const f of root.querySelectorAll<HTMLElement>('[data-live="fresh"]')) f.textContent = duration(s.buffs.fresh);
+}
+
+function notifyQueueEmpty(): void {
+  if (!store.settings.notify || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  try {
+    new Notification('Deepcore: shift over', { body: 'Your queue ran out. Pick the next job to keep the crews busy.', tag: 'deepcore-queue' });
+  } catch {
+    // Some browsers only allow notifications from a service worker; skip quietly.
+  }
 }
 
 const actionTimeMsSafe = (): number => (store.state.queue[0] ? actionTimeMs(store.state, store.state.queue[0]) : 1);
@@ -310,6 +325,21 @@ const freshGame = (): boolean => {
 const targetNameOf = (kind: ActionKind, target: string): string => targetName({ target: kind === 'sell' ? 'stall' : target });
 /** Open a goal's screen. Everything happens at the main base (D28), so there's nowhere to move first. */
 function goToGoal(g: Goal): void {
+  const s = store.state;
+  if (g.turnInStarter) {
+    const r = turnInStarter(s);
+    if (r.ok) addLog(`Hale's starter task handed in: +${fmt(STARTER.reward.credits)} cr`, 'good');
+    toast(r.ok ? 'Starter task done! Hale is impressed.' : r.reason);
+  }
+  // One-tap goals (D30): an idle player's button starts the action.
+  if (g.action && s.queue.length === 0) {
+    startAction(s, stepInput(g.action.kind, g.action.target, 0));
+    const blocked = s.queue[0] ? blockReason(s, s.queue[0]) : null;
+    if (blocked) {
+      stopAll(s);
+      toast(blocked);
+    } else toast(`Started: ${g.go.replace('▶ ', '')}`);
+  }
   if (g.turnInOil) {
     // Playtest 2026-12-19: this button used to only navigate, so pressing it on
     // City Center did nothing. It hands the step in, then shows the Mission desk.
@@ -432,6 +462,30 @@ function onClick(e: MouseEvent): void {
     case 'buykit': {
       const r = buyKit(s, d.kit!);
       toast(r.ok ? 'Kit bought and equipped when usable' : r.reason);
+      break;
+    }
+    case 'upgrade': {
+      const r = buyUpgrade(s, d.id!);
+      const u = getUpgrade(d.id!);
+      if (r.ok && u) addLog(`Upgrade: ${u.name} level ${s.upgrades[u.id]}`, 'good');
+      toast(r.ok ? `${u?.name} upgraded` : r.reason);
+      break;
+    }
+    case 'livery-buy': {
+      const r = buyLivery(s, d.id!);
+      if (r.ok) setLivery(s, d.id!);
+      toast(r.ok ? `${getLivery(d.id!).name} bought and applied` : r.reason);
+      break;
+    }
+    case 'livery': {
+      const r = setLivery(s, d.id!);
+      toast(r.ok ? `Ship painted ${getLivery(d.id!).name}` : r.reason);
+      break;
+    }
+    case 'starter': {
+      const r = turnInStarter(s);
+      if (r.ok) addLog(`Hale's starter task handed in: +${fmt(STARTER.reward.credits)} cr`, 'good');
+      toast(r.ok ? 'Starter task done! Hale is impressed.' : r.reason);
       break;
     }
     case 'oil': {
@@ -660,6 +714,18 @@ function onInput(e: Event): void {
     render();
   } else if (d.act === 'import-text') {
     ui.importText = el.value;
+  } else if (d.act === 'set-notify') {
+    const on = (el as HTMLInputElement).checked;
+    store.settings.notify = on;
+    save();
+    if (on && typeof Notification !== 'undefined' && Notification.permission === 'default')
+      void Notification.requestPermission().then((p) => {
+        if (p !== 'granted') {
+          store.settings.notify = false;
+          toast('Notifications are blocked in this browser');
+          render();
+        }
+      });
   } else if (d.act === 'set-tips' || d.act === 'set-sound') {
     store.settings[d.act === 'set-tips' ? 'tips' : 'sound'] = (el as HTMLInputElement).checked;
     save();
@@ -688,6 +754,7 @@ export function start(container: HTMLElement): void {
 
   let last = Date.now();
   let sinceRender = 0;
+  let hadQueue = store.state.queue.length > 0;
   const loop = () => {
     // Wall-clock time, so a background tab catches up when it wakes. Gaps over
     // a minute count as time away, with the offline cap.
@@ -700,6 +767,12 @@ export function start(container: HTMLElement): void {
       showReturnScreen();
       notable = true;
     } else notable = tick(dt);
+    // D30: achievements get a toast; an empty queue in a background tab gets a notification.
+    const earned = store.earned.splice(0);
+    if (earned.length) toast(earned.length > 1 ? `${earned.length} achievements earned! See Records.` : `Achievement: ${earned[0]}!`);
+    const queued = store.state.queue.length;
+    if (hadQueue && queued === 0 && document.hidden) notifyQueueEmpty();
+    hadQueue = queued > 0;
     if (store.prestigeJustAwarded) {
       store.prestigeJustAwarded = false;
       toast('Deepcore Colony awards you a government vessel and a work robot! Check the hangar.');

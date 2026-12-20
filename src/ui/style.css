@@ -765,3 +765,32 @@ button.partslot { text-align: left; border: 0; border-top: 2px solid var(--gunme
   .stall-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 34px 8px 8px; }
   .spot-panel .slot { max-width: none; }
 }
+
+.stepcard.starter { margin-bottom: 16px; max-width: 520px; border-top-color: var(--cyan); }
+.card.works .pips { grid-template-columns: repeat(5, 1fr); }
+
+/* ---------- Paint shop (D30) ---------- */
+.paintshop { grid-column: 1 / -1; }
+.liveries { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.livery { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; background: var(--steel); border: 2px solid var(--gunmetal); text-align: center; }
+.livery.on { border-color: var(--amber); }
+.livery.locked .livery-ship { opacity: 0.35; filter: grayscale(0.6); }
+.livery.prestige { border-color: var(--molten); background: linear-gradient(180deg, var(--gunmetal), var(--steel)); }
+.livery.prestige b { color: var(--molten); }
+.livery b { font-size: 13px; }
+.livery small { font-size: 12px; line-height: 1.2; }
+.livery-ship { display: block; width: 100%; max-width: 128px; }
+.ship-svg { width: 100%; height: auto; display: block; }
+
+/* ---------- Records (D30) ---------- */
+.achlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.ach { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--hull); border-left: 3px solid var(--gunmetal); }
+.ach.done { background: var(--steel); border-left-color: var(--amber); }
+.ach-mark { font-size: 20px; color: var(--gunmetal); line-height: 1; }
+.ach.done .ach-mark { color: var(--molten); }
+.ach div { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.ach small { color: var(--plate); font-size: 13px; }
+.ach.done b { color: var(--bone); }
+.speedline { font-size: 13px; color: var(--plate); margin: -4px 0 12px; }
+.speedline b { color: var(--cyan); font-weight: 600; }
+.chip.fresh { background: var(--amber); color: var(--void); }
