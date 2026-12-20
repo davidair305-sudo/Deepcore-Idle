@@ -289,6 +289,13 @@ const freshGame = (): boolean => {
 const targetNameOf = (kind: ActionKind, target: string): string => targetName({ target: kind === 'sell' ? 'stall' : target });
 /** Open a goal's screen. Everything happens at the main base (D28), so there's nowhere to move first. */
 function goToGoal(g: Goal): void {
+  if (g.turnInOil) {
+    // Playtest 2026-12-19: this button used to only navigate, so pressing it on
+    // City Center did nothing. It hands the step in, then shows the Mission desk.
+    const r = turnInOilStep(store.state);
+    if (r.ok) addLog('Oil depot contract: step complete', 'good');
+    toast(r.ok ? 'Contract step complete!' : r.reason);
+  }
   ui.route = g.route;
   if (g.cityTab) ui.cityTab = g.cityTab;
   if (g.hangarSlot) {

@@ -24,6 +24,8 @@ export interface Goal {
   /** Hangar slot to open. */
   hangarSlot?: string;
   go: string;
+  /** The button does the step itself (turns in the oil step) instead of only navigating. */
+  turnInOil?: true;
 }
 
 /** Where an item is made, and the level that gates it. */
@@ -59,7 +61,7 @@ export function nextGoal(s: GameState): Goal {
   if (step) {
     const ready = oilBlockReason(s) === null;
     if (ready)
-      return { title: `Turn in: ${step.name}`, detail: `Oil depot mission, step ${n} of ${total}. Hand it in at City Center → Mission desk.`, progress: 1, route: 'city', cityTab: 'mission', go: 'Turn in' };
+      return { title: `Turn in: ${step.name}`, detail: `Oil depot mission, step ${n} of ${total}. Hand it in at City Center → Mission desk.`, progress: 1, route: 'city', cityTab: 'mission', go: 'Turn in', turnInOil: true };
     if (step.deliver) {
       const parts = Object.entries(step.deliver);
       const progress = parts.reduce((a, [id, k]) => a + Math.min(1, countItem(s.inventory, id) / k), 0) / parts.length;
