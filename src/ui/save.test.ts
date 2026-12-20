@@ -2,19 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { addItem } from '../engine/inventory';
 import { newGame } from '../engine/state';
 import { SAVE_VERSION, decodeExport, encodeExport, normalizeState, parseSave, serialize } from './save';
+import { unlockedGated } from './unlocks';
 
 describe('save files', () => {
   it('round-trips the current format', () => {
     const s = newGame();
     s.credits = 1234;
     addItem(s.inventory, 'copper', 13, 50);
-    const text = serialize({ savedAt: 1000, state: s, log: [{ at: 1, text: 'hi', tone: 'good' }], settings: { tips: false, sound: true, introSeen: true, briefingSeen: false } });
+    const text = serialize({ savedAt: 1000, state: s, log: [{ at: 1, text: 'hi', tone: 'good' }], settings: { tips: false, sound: true, introSeen: true, briefingSeen: false, seenUnlocks: ['refining'] } });
     const r = parseSave(text);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.file.version).toBe(SAVE_VERSION);
     expect(r.file.state).toEqual(s);
     expect(r.file.settings.tips).toBe(false);
+    expect(r.file.settings.seenUnlocks).toEqual(['refining']);
     expect(r.file.log[0]!.text).toBe('hi');
   });
 
@@ -24,7 +26,7 @@ describe('save files', () => {
     const legacy = JSON.stringify({ savedAt: 5, state: s, log: [] });
     const r = parseSave(legacy);
     expect(r.ok && r.file.state.credits).toBe(99);
-    expect(r.ok && r.file.settings).toEqual({ tips: true, sound: true, introSeen: false, briefingSeen: false });
+    expect(r.ok && r.file.settings).toEqual({ tips: true, sound: true, introSeen: false, briefingSeen: false, seenUnlocks: [] });
   });
 
   it('fills fields missing from older states', () => {
@@ -71,13 +73,34 @@ describe('save files', () => {
   });
 
   it('exports and imports a text code, including non-ASCII log text', () => {
-    const text = serialize({ savedAt: 1, state: newGame(), log: [{ at: 1, text: 'Miners’ Union — rank 2', tone: 'info' }], settings: { tips: true, sound: false, introSeen: false, briefingSeen: true } });
+    const text = serialize({ savedAt: 1, state: newGame(), log: [{ at: 1, text: 'Miners’ Union — rank 2', tone: 'info' }], settings: { tips: true, sound: false, introSeen: false, briefingSeen: true, seenUnlocks: [] } });
     const code = encodeExport(text);
     expect(code.startsWith('DEEPCORE:')).toBe(true);
     const r = decodeExport(`  ${code}\n`);
     expect(r.ok && r.file.log[0]!.text).toBe('Miners’ Union — rank 2');
     expect(decodeExport('DEEPCORE:@@@').ok).toBe(false);
     expect(decodeExport('hello').ok).toBe(false);
+  });
+});
+
+describe('gradual unlocks', () => {
+  it('treats sections already open in an older save as seen, so no NEW badges flood in', () => {
+    const s = newGame();
+    s.oil.step = 3;
+    s.oil.hangar = true;
+    const old = JSON.stringify({ format: 'deepcore-save', version: SAVE_VERSION, savedAt: 1, state: s, log: [], settings: { tips: true, sound: true, introSeen: true, briefingSeen: true } });
+    const r = parseSave(old);
+    expect(r.ok && [...r.file.settings.seenUnlocks].sort()).toEqual(['crafting', 'hangar', 'refining', 'stall']);
+  });
+
+  it('starts a new player with Mining, City Center and Inventory only', () => {
+    const s = newGame();
+    expect(unlockedGated(s)).toEqual([]);
+    s.oil.step = 1;
+    expect(unlockedGated(s)).toEqual(['refining']);
+    s.oil.step = 2;
+    s.oil.hangar = true;
+    expect(unlockedGated(s)).toEqual(['refining', 'stall', 'crafting', 'hangar']);
   });
 });
 

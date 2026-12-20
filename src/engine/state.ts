@@ -127,6 +127,10 @@ export interface ContractBoard {
   /** floor(time / 8 h) when the board was posted. */
   readonly window: number;
   readonly offers: Contract[];
+  /** After a delivery, no other contract can be delivered until this time (ms). */
+  cooldownUntil?: number;
+  /** Delivered slots refilled so far this window; seeds the new offers. */
+  refills?: number;
 }
 
 export interface OilProgress {

@@ -12,7 +12,8 @@ import { duration, esc, fmt } from './format';
 import { nextGoal, type Goal } from './goals';
 import { addLog, applyAway, exportCode, importCode, load, resetGame, restoreBackup, rng, save, store, tick } from './store';
 import { ui, type CityTab, type MapSite, type Route, type TradeTab } from './uiState';
-import { coachCard, header, sidebar } from './views/common';
+import { ROUTE_NAMES, coachCard, header, sidebar } from './views/common';
+import { GATED, isUnlocked, unlockedGated } from './unlocks';
 import { returnScreen } from './views/returnScreen';
 import { hangarScreen } from './views/hangar';
 import { resultView, rollingView } from './views/launch';
@@ -78,7 +79,27 @@ function syncHeaderHeight(): void {
   if (h) document.documentElement.style.setProperty('--hud-h', `${Math.round(h)}px`);
 }
 
+/** Gated sections open at the last render; a new one gets a toast and a log line. */
+let knownUnlocks: Set<Route> | null = null;
+
+function checkUnlocks(): void {
+  const s = store.state;
+  // Opening a section clears its NEW badge.
+  if (GATED.includes(ui.route) && isUnlocked(s, ui.route) && !store.settings.seenUnlocks.includes(ui.route)) store.settings.seenUnlocks.push(ui.route);
+  const now = new Set(unlockedGated(s));
+  if (knownUnlocks) {
+    const fresh = [...now].filter((r) => !knownUnlocks!.has(r));
+    if (fresh.length) {
+      const names = fresh.map((r) => ROUTE_NAMES[r]).join(' and ');
+      toast(`New in the menu: ${names}`);
+      addLog(`Unlocked: ${names}`, 'good');
+    }
+  }
+  knownUnlocks = now;
+}
+
 export function render(): void {
+  checkUnlocks();
   const s = store.state;
   const main = ROUTES[ui.route]();
   root.innerHTML = `${header(s)}
@@ -376,6 +397,10 @@ function onClick(e: MouseEvent): void {
     }
     case 'list':
       if (!listWare(s, item)) toast('All 6 stall slots are full');
+      else ui.stallSpot = s.stall.length - 1;
+      break;
+    case 'stall-spot':
+      ui.stallSpot = Number(d.i);
       break;
     case 'unlist':
       unlistWare(s, item);
@@ -394,7 +419,7 @@ function onClick(e: MouseEvent): void {
       break;
     case 'donate':
     case 'broker': {
-      const n = Math.min(countItem(s.inventory, item), Math.max(1, Math.floor(ui.amounts[item] ?? countItem(s.inventory, item))));
+      const n = Math.min(countItem(s.inventory, item), Math.max(1, Math.floor(ui.amounts[item] ?? (d.act === 'donate' ? 1 : countItem(s.inventory, item)))));
       const out = d.act === 'donate' ? donate(s, item, n) : sellToBroker(s, item, n);
       if (out) {
         const text = `${d.act === 'donate' ? 'Donated' : 'Brokered'} ${fmt(n)} ${getItem(item).name}: +${fmt(out.credits)} cr, +${fmt(out.rep)} rep`;
@@ -530,6 +555,7 @@ function onClick(e: MouseEvent): void {
       if (!ui.importText.trim()) return toast('Paste an export code first');
       if (!armed('import', 'Tap “Load this save” again to replace this game (it goes to the backup slot)')) break;
       const err = importCode(ui.importText);
+      knownUnlocks = null; // a loaded save brings its own unlocks: no toast for them
       toast(err ?? 'Save loaded');
       if (!err) ui.importText = '';
       ui.exportText = '';
@@ -538,6 +564,7 @@ function onClick(e: MouseEvent): void {
     case 'restore': {
       if (!armed('restore', 'Tap “Restore backup” again to replace your current progress')) break;
       const err = restoreBackup();
+      knownUnlocks = null;
       toast(err ?? 'Backup restored');
       ui.exportText = '';
       break;

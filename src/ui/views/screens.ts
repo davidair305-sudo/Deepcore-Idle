@@ -2,7 +2,7 @@ import { CRAFTABLES, getItem, isReachable } from '../../data/items';
 import type { ColonyId } from '../../data/types';
 import { COLONIES, HOME_COLONY, KITS, KIT_TRADER_RANK, OIL_CHAIN, getColony } from '../../data/world';
 import { MINE_TIME_MS, actionTimeMs, blockReason, equippedKit, getBar, getOre, keptOrePerAction, level } from '../../engine/actions';
-import { boardFor, currentOilStep, msToNextBoard, oilBlockReason } from '../../engine/contracts';
+import { CONTRACT_COOLDOWN_MS, boardFor, contractCooldownMs, currentOilStep, msToNextBoard, oilBlockReason } from '../../engine/contracts';
 import { countItem, qualitiesOf } from '../../engine/inventory';
 import { qualityTier } from '../../engine/quality';
 import { colonyFee, rankForRep, rankProgress } from '../../engine/reputation';
@@ -13,7 +13,7 @@ import { esc, fmt, money, pct } from '../format';
 import { drawItem, itemIcon } from '../icons';
 import { P, Px, asteroidScene, cityCenterScene, craftingScene, hangarScene, miningScene, refiningScene, tradeRingScene } from '../pixel';
 import { ui, type MapSite } from '../uiState';
-import { actionButtons, banner, iconBox, itemHead, qualityLabel, standingPanel } from './common';
+import { actionButtons, banner, iconBox, itemHead, qualityLabel, rankLadder, standingPanel } from './common';
 import { shipPartsList } from './hangar';
 
 const fakeStep = (s: GameState, kind: ActionKind, target: string): QueueStep => ({
@@ -243,6 +243,45 @@ function stallSlot(s: GameState, i: number): string {
   </div>`;
 }
 
+/**
+ * The stall as a picture (playtest 2026-12-19): an awning over a counter with
+ * six display spots. Tapping a spot shows its price controls, or a picker to
+ * fill it. Spot order is sell order (spot 1 sells first); nothing else changes.
+ */
+function stallPicture(s: GameState): string {
+  const open = running(s, 'sell');
+  const sel = Math.min(ui.stallSpot, MAX_WARES - 1);
+  const spots = Array.from({ length: MAX_WARES }, (_, i) => {
+    const w = s.stall[i];
+    const on = i === sel ? ' on' : '';
+    if (!w) return `<button class="spot empty${on}" data-act="stall-spot" data-i="${i}" aria-label="Spot ${i + 1}: empty, tap to fill"><span class="spot-n pix">${i + 1}</span><span class="spot-plus">+</span></button>`;
+    const n = countItem(s.inventory, w.item);
+    const q = qualitiesOf(s.inventory, w.item, w.pick)[0] ?? 1;
+    const each = marketValue(s.colony, w.item, q) * w.price;
+    return `<button class="spot${on}${n ? '' : ' out'}" data-act="stall-spot" data-i="${i}" aria-label="Spot ${i + 1}: ${esc(getItem(w.item).name)}">
+      <span class="spot-n pix">${i + 1}</span>${iconBox(w.item)}<span class="spot-qty num">×${fmt(n)}</span><span class="spot-tag num">${money(each)}</span></button>`;
+  }).join('');
+  return `<div class="stallviz${open ? ' open' : ''}">
+      <div class="awning" aria-hidden="true"></div>
+      <div class="stall-sign pix">${open ? 'Open' : 'Closed'} · your stall</div>
+      <div class="stall-shelf">${spots}</div>
+      <div class="stall-counter" aria-hidden="true"></div>
+    </div>
+    <div class="spot-panel">${stallSpotPanel(s, sel)}</div>`;
+}
+
+/** Under the picture: the picked spot's price controls, or goods to put there. */
+function stallSpotPanel(s: GameState, i: number): string {
+  if (s.stall[i]) return stallSlot(s, i);
+  const goods = Object.keys(s.inventory).filter((id) => !s.stall.some((w) => w.item === id) && countItem(s.inventory, id) > 0);
+  if (!goods.length) return '<p class="note">Nothing to put out yet. Mine or make something first.</p>';
+  const at = s.stall.length + 1;
+  return `<p class="note">Pick something to display${at !== i + 1 ? ` (it goes in spot ${at}, next to your other goods)` : ''}:</p>
+    <div class="spot-pick">${goods
+      .map((id) => `<button class="btn ghost sm" data-act="list" data-item="${id}">${iconBox(id)} ${esc(getItem(id).name)} <span class="num dim">×${fmt(countItem(s.inventory, id))}</span></button>`)
+      .join('')}</div>`;
+}
+
 function kitSection(s: GameState): string {
   const rank = rankForRep(s.rep[s.colony]);
   const rows = KITS.filter((k) => k.price > 0)
@@ -268,7 +307,6 @@ export function stallScreen(s: GameState): string {
   const open = running(s, 'sell');
   const est = cur ? perHour(saleTimeMs(s)) * marketValue(s.colony, cur.item, qualitiesOf(s.inventory, cur.item, cur.pick)[0] ?? 1) * cur.price : 0;
   const customers = open ? Math.max(2, Math.round(3 + (s.stall.length ? s.stall.reduce((a, w) => a + saleSpeed(w.price, tl), 0) / s.stall.length : 0) * 5)) : 2;
-  const slots = Array.from({ length: MAX_WARES }, (_, i) => stallSlot(s, i)).join('');
 
   const ids = Object.keys(s.inventory);
   const rows = ids
@@ -289,9 +327,9 @@ export function stallScreen(s: GameState): string {
   const banner2 = banner(`${colonyLabel(s.colony)} // Trade ring`, 'Market', [open ? 'Your stall earns' : 'Your stall would earn', `${fmt(est)} CR/H`], tradeRingScene(s.stall.map((w) => (p: Px, x: number, y: number) => drawItem(p, w.item, x, y)), customers, open));
   return `${banner2}
     <section class="stallbar">
-      <div class="stallbar-h"><div><h2>Your stall</h2><p class="dim">Sells one item at a time, slot 1 first. Each sale also earns reputation here.</p></div>
+      <div class="stallbar-h"><div><h2>Your stall</h2><p class="dim">Tap a spot to fill it or set its price. Spot 1 sells first; each sale also earns reputation.</p></div>
         <div class="stallbar-go">${actionButtons(s, 'sell', 'stall', s.stall.length && cur ? null : 'Put goods on the stall first')}</div></div>
-      <div class="slots">${slots}</div>
+      ${stallPicture(s)}
       ${oilTokenStat(s)}
     </section>
     <h2>Your goods</h2>
@@ -308,7 +346,8 @@ function cashOutTable(s: GameState, mode: 'donate' | 'broker'): string {
   const rows = ids
     .map((id) => {
       const n = countItem(s.inventory, id);
-      const amt = Math.min(n, ui.amounts[id] ?? n);
+      // Presenting starts at 1 (playtest 2026-12-19); All fills in the whole stack.
+      const amt = Math.min(n, ui.amounts[id] ?? 1);
       const worst = qualitiesOf(s.inventory, id, 'lowest')[0] ?? 1;
       return `<tr>
         <td>${iconBox(id)} ${esc(getItem(id).name)}</td>
@@ -375,17 +414,20 @@ function missionTab(s: GameState): string {
 
 function tasksTab(s: GameState, now: number): string {
   const board = boardFor(s, s.colony, now);
+  const wait = contractCooldownMs(s, s.colony, now);
+  const waitTxt = `${Math.floor(wait / 3_600_000) ? `${Math.floor(wait / 3_600_000)}h ` : ''}${Math.ceil((wait % 3_600_000) / 60_000)}m`;
   const offers = board.offers
     .map((o, i) => {
       const n = countItem(s.inventory, o.item);
+      const label = o.done ? (wait > 0 ? `New contract in ${waitTxt}` : 'Delivered') : wait > 0 ? `Board resting · ${waitTxt}` : 'Deliver';
       return `<article class="card${o.done ? ' on' : ''}">${itemHead(o.item, `${getItem(o.item).kind === 'ore' ? 'Mining' : 'Refinery'} contract`)}
         <p class="num">${fmt(Math.min(n, o.amount))} / ${fmt(o.amount)} ${esc(getItem(o.item).name)}</p>
         <p class="dim">Pays ${fmt(o.credits)} cr · +${fmt(o.rep)} rep</p>
-        <button class="btn${o.done ? ' ghost' : ' amber'}" data-act="contract" data-i="${i}" ${o.done || n < o.amount ? 'disabled' : ''}>${o.done ? 'Delivered' : 'Deliver'}</button></article>`;
+        <button class="btn${o.done || wait > 0 ? ' ghost' : ' amber'}" data-act="contract" data-i="${i}" ${o.done || wait > 0 || n < o.amount ? 'disabled' : ''}>${label}</button></article>`;
     })
     .join('');
   const left = msToNextBoard(now);
-  return `<p class="note">New contracts in ${Math.floor(left / 3_600_000)}h ${Math.floor((left % 3_600_000) / 60_000)}m. Contracts pay 130% of value plus 80% as reputation here. Only goods you made count.</p>
+  return `<p class="note">${wait > 0 ? `<b>The board is resting: next delivery in ${waitTxt}.</b> ` : ''}After each delivery the board rests for ${CONTRACT_COOLDOWN_MS / 3_600_000} hour, then the delivered slot gets a new contract. A fresh board in ${Math.floor(left / 3_600_000)}h ${Math.floor((left % 3_600_000) / 60_000)}m. Contracts pay 130% of value plus 80% as reputation. Only goods you made count.</p>
     <div class="cards">${offers || '<p class="note">Nothing you can fill here yet. Level Mining or Refining.</p>'}</div>`;
 }
 
@@ -406,7 +448,8 @@ export function cityScreen(s: GameState, now: number): string {
     ])}
     ${body}
     <h2>Your standing</h2>
-    <div class="standing-wide">${standingPanel(s)}</div>`;
+    <div class="standing-wide">${standingPanel(s)}</div>
+    ${rankLadder(s)}`;
 }
 
 // ---------- Inventory ----------

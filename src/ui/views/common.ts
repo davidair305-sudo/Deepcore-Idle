@@ -5,7 +5,8 @@ import { EXPORT_BASES, EXPORT_TRIP_MS, exportBlockReason, exportBoard, shipExpor
 import { actionTimeMs, level, momentum, skillOf, targetName } from '../../engine/actions';
 import { averageQuality, countItem } from '../../engine/inventory';
 import { qualityTier } from '../../engine/quality';
-import { colonyFee, rankForRep, rankProgress } from '../../engine/reputation';
+import { colonyFee, rankForRep, rankProgress, repForRank } from '../../engine/reputation';
+import { RANK_LADDER, nextUnlockRank } from '../../engine/ranks';
 import type { ActionKind, GameState, QueueStep } from '../../engine/state';
 import { levelProgress } from '../../engine/xp';
 import { duration, esc, fmt, pct } from '../format';
@@ -13,6 +14,7 @@ import { itemIcon as icon } from '../icons';
 import { store } from '../store';
 import type { Goal } from '../goals';
 import { ui, type Route } from '../uiState';
+import { GATED, isNew, isUnlocked } from '../unlocks';
 
 // Pieces shared by every screen: header, sidebar, right column, cards.
 
@@ -87,24 +89,28 @@ function exportLine(s: GameState): string {
 }
 
 export function sidebar(s: GameState): string {
-  const skills = SKILLS.map(({ id, name }) => {
+  const seen = store.settings.seenUnlocks;
+  const badge = (r: Route) => (isNew(s, r, seen) ? ' <em class="new-tag">New</em>' : '');
+  const skills = SKILLS.filter(({ id }) => isUnlocked(s, SKILL_ROUTE[id])).map(({ id, name }) => {
     const on = ui.route === SKILL_ROUTE[id];
     const working = s.queue[0] && skillOf(s.queue[0].kind) === id;
     return `<button class="side-skill${on ? ' on' : ''}" data-act="route" data-to="${SKILL_ROUTE[id]}">
-      <span>${name}${working ? ' <i class="live-dot" aria-label="working"></i>' : ''}</span><b class="num">${level(s, id)}/99</b>
+      <span>${name}${badge(SKILL_ROUTE[id])}${working ? ' <i class="live-dot" aria-label="working"></i>' : ''}</span><b class="num">${level(s, id)}/99</b>
       <span class="thin"><i style="width:${(levelProgress(s.xp[id]) * 100).toFixed(1)}%"></i></span>
     </button>`;
   }).join('');
-  const links: [Route, string][] = [
+  const links = ([
     ['city', 'City Center'],
     ['stall', 'Trade ring'],
     ['inventory', 'Inventory'],
     ['hangar', 'Hangar'],
-  ];
+  ] as [Route, string][]).filter(([r]) => isUnlocked(s, r));
+  const more = GATED.some((r) => !isUnlocked(s, r)) ? '<p class="side-more">More opens as the oil depot mission goes on.</p>' : '';
   return `<nav class="side" aria-label="Game sections">
     <div class="label">Skills</div>${skills}
     <div class="label">Colony</div>
-    ${links.map(([r, n]) => `<button class="side-link${ui.route === r ? ' on' : ''}${r === 'stall' ? ' dup' : ''}" data-act="route" data-to="${r}">${n}</button>`).join('')}
+    ${links.map(([r, n]) => `<button class="side-link${ui.route === r ? ' on' : ''}${r === 'stall' ? ' dup' : ''}" data-act="route" data-to="${r}">${n}${badge(r)}</button>`).join('')}
+    ${more}
   </nav>`;
 }
 
@@ -136,14 +142,30 @@ export function standingPanel(s: GameState): string {
   const r = rankForRep(rep);
   const p = rankProgress(rep);
   const cells = Array.from({ length: 12 }, (_, i) => `<i${i < Math.round(p * 12) ? ' class="on"' : ''}></i>`).join('');
+  const fee = colonyFee(HOME_COLONY, rep);
+  const next = nextUnlockRank(r);
   return `<section class="panel">
     <div class="panel-h"><span>Colony standing</span></div>
     <div class="stand here">
       <div class="stand-h"><span>Deepcore Colony</span><b class="num">Rank ${r}${r < 10 ? ` · ${Math.floor(p * 100)}%` : ' · max'}</b></div>
       <div class="cells">${cells}</div>
-      <small>Fee ${pct(colonyFee(HOME_COLONY, rep))}${r < 10 ? ` → ${pct(colonyFee(HOME_COLONY, 25_000 * (r + 1) ** 2))} at next rank` : ''}</small>
+      <small>The colony keeps ${pct(fee)} of the ore you mine; you keep ${pct(1 - fee)}.${r < 10 ? ` Next rank: ${fmt(Math.max(0, repForRank(r + 1) - rep))} more standing → fee ${pct(colonyFee(HOME_COLONY, repForRank(r + 1)))}.` : ''}</small>
+      ${next ? `<small class="stand-next">Rank ${next.rank} unlocks: <b>${esc(next.unlocks.join(' · '))}</b></small>` : ''}
     </div>
   </section>`;
+}
+
+/** Every rank, what it costs and what it gives (playtest 2026-12-19: make ranks mean something). */
+export function rankLadder(s: GameState): string {
+  const r = rankForRep(s.rep[HOME_COLONY]);
+  const rows = RANK_LADDER.map((p) => {
+    const cls = p.rank === r ? ' class="cur"' : p.rank < r ? ' class="past"' : '';
+    const perks = p.unlocks.length ? `<b>${esc(p.unlocks.join(' · '))}</b>` : '<span class="dim">Lower fee</span>';
+    return `<tr${cls}><td class="pix">${p.rank}</td><td class="n">${fmt(p.rep)}</td><td class="n">${pct(p.fee)}</td><td>${p.rank === 0 ? '<span class="dim">Where everyone starts</span>' : perks}</td></tr>`;
+  }).join('');
+  return `<details class="ladder"${r < 4 ? ' open' : ''}><summary>What ranks give you</summary>
+    <p class="note">Earn standing by delivering missions and task-board contracts, presenting goods, and selling at your stall. Each rank lowers the colony's cut of your ore.</p>
+    <div class="scroll"><table><thead><tr><th>Rank</th><th>Standing</th><th>Fee</th><th>Unlocks</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 
 export function logPanel(): string {

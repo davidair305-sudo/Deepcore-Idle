@@ -24,6 +24,8 @@ export const ui = {
   hangarSlot: 'hull' as string,
   /** Item picked in the stall's inventory grid. */
   stallItem: null as string | null,
+  /** Spot picked on the stall picture (0–5): shows that ware's price, or what to put there. */
+  stallSpot: 0,
   /** Action whose "+ Queue" is asking how long (`kind:target`). */
   queuePick: null as string | null,
   /** Amounts typed into cash-out rows, by item id. */

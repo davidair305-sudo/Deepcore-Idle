@@ -2,6 +2,7 @@ import type { ColonyId, SkillId } from '../data/types';
 import { COLONIES, HOME_COLONY } from '../data/world';
 import { PARTS, SYSTEMS, TIERS, type Tier } from '../data/ship';
 import { newGame, type ActionKind, type GameState } from '../engine/state';
+import { unlockedGated } from './unlocks';
 
 // Save files (PLAN.md A3): versioned, migrated forward, validated field by
 // field so a damaged or old save can't crash the game. Pure functions only;
@@ -27,9 +28,11 @@ export interface Settings {
   introSeen: boolean;
   /** Administrator Varn's Mission desk briefing has been seen. */
   briefingSeen: boolean;
+  /** Gated menu sections the player has opened since they unlocked (ui/unlocks.ts); the rest show NEW. */
+  seenUnlocks: string[];
 }
 
-export const defaultSettings = (): Settings => ({ tips: true, sound: true, introSeen: false, briefingSeen: false });
+export const defaultSettings = (): Settings => ({ tips: true, sound: true, introSeen: false, briefingSeen: false, seenUnlocks: [] });
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -157,15 +160,21 @@ export function parseSave(text: string): ParseResult {
   if (version > SAVE_VERSION) return { ok: false, reason: 'That save is from a newer version of the game. Refresh to update first.' };
   if (version < 1) return { ok: false, reason: 'That save’s version is unknown.' };
   // Migrations run in order; v1 → v2 only adds the tag and settings, handled by normalising below.
+  const state = normalizeState(raw.state);
   return {
     ok: true,
     file: {
       format: SAVE_FORMAT,
       version: SAVE_VERSION,
       savedAt: num(raw.savedAt, Date.now()),
-      state: normalizeState(raw.state),
+      state,
       log: normalizeLog(raw.log),
-      settings: { ...defaultSettings(), ...(isObj(raw.settings) ? { tips: raw.settings.tips !== false, sound: raw.settings.sound !== false, introSeen: raw.settings.introSeen === true, briefingSeen: raw.settings.briefingSeen === true } : {}) },
+      settings: {
+        ...defaultSettings(),
+        ...(isObj(raw.settings) ? { tips: raw.settings.tips !== false, sound: raw.settings.sound !== false, introSeen: raw.settings.introSeen === true, briefingSeen: raw.settings.briefingSeen === true } : {}),
+        // Saves from before gradual unlocks: everything already open counts as seen, so no NEW badges appear at once.
+        seenUnlocks: isObj(raw.settings) && Array.isArray(raw.settings.seenUnlocks) ? raw.settings.seenUnlocks.filter((x): x is string => typeof x === 'string') : unlockedGated(state),
+      },
     },
   };
 }

@@ -24,7 +24,7 @@ Deepcore is a single-player browser idle game: you start as a miner on a far-sec
 
 - **Header:** DEEPCORE, the screen's name, the colony fee and your rank, Map, Settings, credits. There's no location: you're always at the main base (D28).
 - **Action bar** under the header: what's running with live progress, level, momentum, amount made and time left; what's next in the queue; **Queue** (opens the Shift planner), **Log** (drop-down) and **Stop**. Red when idle. A second line shows the **export run** in flight, or that the ship is in the bay with orders ready.
-- **Menu:** navigation only. Skills (Mining, Refining, Crafting, Trading) and Colony (City Center, Trade ring, Inventory, Hangar). Tapping a skill opens its page.
+- **Menu:** navigation only, revealed gradually (D29): a new player sees Mining, City Center and Inventory; Refining opens at oil mission step 2 (or Mining 5), Crafting and the Trade ring at step 3, the Hangar with the hangar bay, each with a toast and a NEW badge. Skills (Mining, Refining, Crafting, Trading) and Colony (City Center, Trade ring, Inventory, Hangar). Tapping a skill opens its page.
 - **Screen:** each skill page shows every action for that skill as cards, first on the page. The map shows the bases and what each one is for; it doesn't move you.
 - **Return screen** after time away, **launch overlay** for flights, and **Settings** (saves, preferences) sit on top of this.
 
@@ -104,6 +104,7 @@ There's **no market buying** in v0.1 (D3): every good is self-made, so reputatio
 **The stall (D14)**
 
 - Up to **six wares** on display, sold one unit at a time **in list order**.
+- Shown as a **stall picture** (D29): striped awning, counter and six spots (spot 1 sells first). Tap a spot to set its price or pick goods for it.
 - Each ware has a **price slider** that starts at market price (100%), from 25% to 300%.
 - Sale speed = e^((n − p) / n), capped at 3×, where p is your price and n the **normal-speed price**: 100% at Trading 1, rising 0.25% per level to about 124.5% at 99. Credits per hour peak at n; lower sells faster, higher slower.
 - Each sale gives 5 + 10% of its credits as Trading XP.
@@ -136,9 +137,9 @@ City Center (mood board) has three desks:
   | 4. Open for business | Sell 25,000 credits of self-made goods at your stall (sales during this step count) | Depot token |
   | 5. Hand in the token | The depot token | 40,000 rep, **oil depot + oil fields** |
 
-- **Task board:** 3 repeatable contracts every 8 hours (300 ore or 100 bars of things you can already make); the board stays fixed for its window. Reward 130% of value in credits plus 80% as reputation.
-- **Present ore:** donating, presented to the colony government.
-- **Your standing:** the colony rank and fee.
+- **Task board:** 3 repeatable contracts every 8 hours (300 ore or 100 bars of things you can already make). After a delivery the board **rests 1 hour**: nothing else can be delivered, then the delivered slot gets a new contract (D29). Reward 130% of value in credits plus 80% as reputation.
+- **Present ore:** donating, presented to the colony government. Amounts start at 1; All fills in the stack.
+- **Your standing:** the colony rank, the fee as "the colony keeps X% of your ore", the next rank's unlock, and a **rank ladder** (every rank's standing, fee and unlocks) (D29).
 
 ## The queue and the Shift planner (D13, D23, PLAN.md 3a)
 

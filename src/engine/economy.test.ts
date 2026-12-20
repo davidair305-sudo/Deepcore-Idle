@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OIL_CHAIN } from '../data/world';
 import { enqueue, startAction } from './actions';
-import { boardFor, deliverContract, msToNextBoard, oilBlockReason, turnInOilStep, CONTRACT_WINDOW_MS } from './contracts';
+import { boardFor, contractCooldownMs, deliverContract, msToNextBoard, CONTRACT_COOLDOWN_MS, oilBlockReason, turnInOilStep, CONTRACT_WINDOW_MS } from './contracts';
 import { addItem, countItem } from './inventory';
 import { buyKit, donate, sellToBroker } from './market';
 import { repForRank } from './reputation';
@@ -240,6 +240,26 @@ describe('repeatable contracts', () => {
     expect(s.credits).toBe(780);
     expect(s.rep.authority).toBe(480);
     expect(deliverContract(s, 'authority', i, now)).toMatchObject({ ok: false, reason: 'Already delivered' });
+  });
+
+  it('rests for an hour after a delivery, then refills the delivered slot', () => {
+    const s = newGame();
+    s.xp.mining = xpForLevel(30);
+    s.xp.refining = xpForLevel(30);
+    const board = boardFor(s, 'authority', now);
+    for (const o of board.offers) addItem(s.inventory, o.item, 10, o.amount * 2);
+    expect(deliverContract(s, 'authority', 0, now)).toEqual({ ok: true });
+    expect(contractCooldownMs(s, 'authority', now)).toBe(CONTRACT_COOLDOWN_MS);
+    // A second delivery is refused while the board rests, and the slot stays delivered.
+    expect(deliverContract(s, 'authority', 1, now + 1000)).toMatchObject({ ok: false, reason: expect.stringMatching(/resting/) });
+    expect(boardFor(s, 'authority', now + 1000).offers[0]!.done).toBe(true);
+    // After the hour: delivery works again and slot 0 holds a fresh contract that isn't a duplicate.
+    const later = now + CONTRACT_COOLDOWN_MS;
+    const b2 = boardFor(s, 'authority', later);
+    expect(b2.offers[0]!.done).toBe(false);
+    expect(new Set(b2.offers.map((o) => o.item)).size).toBe(3);
+    expect(contractCooldownMs(s, 'authority', later)).toBe(0);
+    expect(deliverContract(s, 'authority', 1, later)).toEqual({ ok: true });
   });
 
   it('counts down to the next board', () => {
